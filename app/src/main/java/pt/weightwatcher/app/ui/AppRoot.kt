@@ -89,7 +89,7 @@ private fun AppContent(vm: AppViewModel, openRoute: MutableStateFlow<String?>) {
     Scaffold(
         bottomBar = {
             if (tabs.any { it.route == current }) androidx.compose.foundation.layout.Column {
-                androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(2.dp).background(AstraColors.border))
+                androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(1.dp).background(AstraColors.border))
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 0.dp) {
                     tabs.forEach { t ->
                         val c = t.area?.color() ?: MaterialTheme.colorScheme.primary

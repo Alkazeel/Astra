@@ -115,7 +115,7 @@ fun SettingsScreen(vm: AppViewModel, nav: androidx.navigation.NavHostController,
             SectionCard("Lembretes", icon = Icons.Default.Notifications, accent = pt.weightwatcher.app.ui.theme.Area.SUGESTOES.color(),
                 action = { androidx.compose.material3.TextButton(onClick = { nav.navigate("reminders") }) { Text("Abrir") } }) {
                 val r by vm.reminders.collectAsStateWithLifecycle()
-                Text(if (r.master) "Ligados: pesagem, refeições, treino e resumo da semana, conforme o teu plano." else "Desligados. Liga-os para a Estrela te lembrar de pesar, registar e treinar.",
+                Text(if (r.master) "Ligados: pesagem, refeições, treino e resumo da semana, conforme o teu plano." else "Desligados. Liga-os para receberes avisos de pesagem, refeições e treino.",
                     style = MaterialTheme.typography.bodyMedium)
             }
             UpdatesCard(vm, s)

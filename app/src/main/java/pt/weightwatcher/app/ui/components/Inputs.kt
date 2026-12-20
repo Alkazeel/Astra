@@ -171,36 +171,21 @@ fun ProgressRing(
 }
 
 /**
- * Cartão de destaque (cabeçalho do Início, treino em curso, etc.): bloco de cor lisa com contorno,
- * sombra dura e uns rabiscos (estrelas, onda e bola) nas cores "pop" da paleta.
+ * Cartão de destaque (cabeçalho do Início, treino em curso, etc.): bloco de cor lisa da paleta,
+ * com uns arcos finos à direita (lembram um mostrador).
  */
 @Composable
 fun HeroCard(modifier: Modifier = Modifier, brush: Brush = AstraColors.heroGradient, content: @Composable ColumnScope.() -> Unit) {
     val pal = pt.weightwatcher.app.ui.theme.LocalPalette.current
     val color = (brush as? androidx.compose.ui.graphics.SolidColor)?.value ?: pal.hero
-    Box(modifier.fillMaxWidth().sticker(MaterialTheme.shapes.large, color, shadow = 5.dp)) {
+    Box(modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(color)) {
         Canvas(Modifier.matchParentSize()) {
             val w = size.width; val h = size.height
-            // bola grande a sair pelo canto
-            drawCircle(pal.pop2.copy(alpha = 0.9f), h * 0.42f, Offset(w * 1.02f, h * 1.05f))
-            drawCircle(Color.White.copy(alpha = 0.14f), h * 0.7f, Offset(w * 0.98f, h * 0.05f))
-            // onda
-            val wave = androidx.compose.ui.graphics.Path().apply {
-                val y = h * 0.11f; val x0 = w * 0.4f; val step = w * 0.05f
-                moveTo(x0, y)
-                for (i in 0 until 5) relativeQuadraticTo(step / 2, if (i % 2 == 0) -step * 0.6f else step * 0.6f, step, 0f)
+            val c = Offset(w * 1.0f, h * 1.0f)
+            for (i in 1..4) {
+                val r = h * (0.35f + i * 0.28f)
+                drawCircle(Color.White.copy(alpha = 0.10f), r, c, style = Stroke(1.dp.toPx()))
             }
-            drawPath(wave, pal.pop, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
-            // estrelas de 4 pontas
-            fun spark(cx: Float, cy: Float, s: Float, c: Color) {
-                val p = androidx.compose.ui.graphics.Path().apply {
-                    moveTo(cx, cy - s); quadraticTo(cx, cy, cx + s, cy); quadraticTo(cx, cy, cx, cy + s)
-                    quadraticTo(cx, cy, cx - s, cy); quadraticTo(cx, cy, cx, cy - s); close()
-                }
-                drawPath(p, c)
-            }
-            spark(w * 0.93f, h * 0.36f, 9.dp.toPx(), pal.pop)
-            spark(w * 0.56f, h * 0.88f, 6.dp.toPx(), Color.White.copy(alpha = 0.8f))
         }
         Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
     }

@@ -13,18 +13,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawOutline
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import pt.weightwatcher.app.ui.theme.AstraColors
 
 /**
- * Estilo "autocolante": contorno de tinta e uma sombra dura deslocada (sem desfoque).
- * É o que dá à Astra o aspeto de caderno/autocolante em vez dos cartões genéricos.
+ * Superfície da Astra: cor lisa e uma linha fina de contorno, sem sombras.
+ * ([shadow] fica por compatibilidade e já não desenha nada.)
  */
 @Composable
 fun Modifier.sticker(
@@ -33,15 +30,9 @@ fun Modifier.sticker(
     shadow: Dp = 4.dp,
     border: Color = AstraColors.border,
     shadowColor: Color = AstraColors.ink,
-    borderWidth: Dp = 2.dp,
+    borderWidth: Dp = 1.dp,
 ): Modifier {
     return this
-        .drawBehind {
-            if (shadow > 0.dp) {
-                val o = shadow.toPx()
-                translate(o * 0.75f, o) { drawOutline(shape.createOutline(size, layoutDirection, this), shadowColor) }
-            }
-        }
         .clip(shape)
         .background(color)
         .border(BorderStroke(borderWidth, border), shape)
@@ -63,7 +54,12 @@ fun Card(
     val container = colors.containerColor
     val fg = colors.contentColor.takeIf { it != Color.Unspecified } ?: MaterialTheme.colorScheme.onSurface
     Column(
-        modifier.sticker(shape, container, shadow, border?.let { b -> (b.brush as? androidx.compose.ui.graphics.SolidColor)?.value } ?: AstraColors.border),
+        modifier.sticker(
+            shape, container, shadow,
+            border?.let { b -> (b.brush as? androidx.compose.ui.graphics.SolidColor)?.value }
+                // cartões de cor (ações rápidas, avisos) não levam a linha cinzenta
+                ?: if (container == MaterialTheme.colorScheme.surfaceContainer) AstraColors.border else container,
+        ),
     ) {
         CompositionLocalProvider(LocalContentColor provides fg) { content() }
     }

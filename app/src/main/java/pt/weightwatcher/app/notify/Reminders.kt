@@ -96,17 +96,17 @@ object ReminderLogic {
         return when (type) {
             ReminderType.PESAGEM -> if (!day.plan.weighIn || day.weighed) null else Message(
                 "Hora da balança",
-                pick("Em jejum, antes do café. São 10 segundos!", "Dia de pesagem. Lembra-te: um número não define a semana.", "Sobe à balança e regista. Eu faço o gráfico."),
+                pick("Dia de pesagem: de manhã, em jejum.", "Regista o peso de hoje para manter a média da semana certa."),
             )
             ReminderType.ALMOCO -> if (Meal.ALMOCO in c.mealsToday) null else Message(
                 "O que foi o almoço?",
-                pick("Regista agora, enquanto te lembras das quantidades.", "Dois toques e fica registado. Bora?"),
+                pick("Regista agora, enquanto te lembras das quantidades.", "Ainda não há nada no almoço de hoje."),
             )
             ReminderType.JANTAR -> if (Meal.JANTAR in c.mealsToday) null else {
                 val left = day.plan.kcal - day.kcal
                 Message(
                     "Falta registar o jantar",
-                    if (day.meals == 0) "Hoje ainda não há registos. Mesmo aproximado, ajuda!"
+                    if (day.meals == 0) "Hoje ainda não há registos. Mesmo um valor aproximado ajuda."
                     else if (left > 0) "Tens ~$left kcal para o jantar dentro do alvo de hoje."
                     else "Hoje já passaste o alvo em ${-left} kcal. Regista na mesma: amanhã equilibra-se.",
                 )
@@ -114,7 +114,7 @@ object ReminderLogic {
             ReminderType.TREINO -> when {
                 day.plan.kind == DayKind.TREINO && !day.workoutDone -> Message(
                     "Hoje é dia de treino",
-                    (c.programDayName?.let { "Toca $it. " } ?: "") + pick("Só tens de começar, o resto vem.", "Vamos? Eu conto as séries.", "Ainda dá tempo!"),
+                    (c.programDayName?.let { "Toca $it. " } ?: "") + pick("Ainda vais a tempo.", "Está no plano de hoje."),
                 )
                 day.plan.kind == DayKind.CARDIO && !day.moveOk -> Message(
                     "Cardio leve hoje",
@@ -130,7 +130,7 @@ object ReminderLogic {
                     w.weightChangeKg?.let { (if (it > 0) "+" else "") + it.fmtUpTo(2) + " kg" },
                 )
                 Message(
-                    if (w.score >= 0.7f) "Que semana!" else "Resumo da semana",
+                    if (w.score >= 0.7f) "Boa semana" else "Resumo da semana",
                     bits.joinToString(" · ") + ". Vê o plano da próxima semana.",
                 )
             }

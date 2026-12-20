@@ -5,7 +5,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 
 /**
- * A "voz" da Estrela: frases curtas, em tom de amiga, escolhidas pelo contexto.
+ * Notas do dia e da semana: frases curtas e diretas, escolhidas pelo contexto.
  * A escolha depende do dia (não muda a cada ecrã), para não parecer aleatória.
  */
 object Voice {
@@ -22,31 +22,30 @@ object Voice {
     /** Frase do Início, a partir do dia de hoje no plano. */
     fun today(day: DayStatus?, week: WeekStatus?, programDay: String?, now: LocalTime = LocalTime.now()): Line {
         val seed = LocalDate.now().toEpochDay()
-        if (day == null) return Line("Olá! Sou a Estrela. Regista o teu peso e eu trato das contas.", Mood.WINK)
-        if (now.hour >= 23 || now.hour < 5) return Line("Já é tarde. Dormir bem também emagrece, sabias?", Mood.SLEEPY)
+        if (day == null) return Line("Regista o primeiro peso para começar a acompanhar a evolução, a meta e o IMC.", Mood.HAPPY)
+        if (now.hour >= 23 || now.hour < 5) return Line("Já é tarde. Dormir 7 a 8 horas ajuda a controlar o apetite amanhã.", Mood.SLEEPY)
         val doneAll = day.targets.isNotEmpty() && day.targets.all { it }
         return when {
             doneAll -> listOf(
-                Line("Dia fechado com tudo verde. Estou orgulhosa!", Mood.PROUD),
-                Line("Alvos de hoje: todos. Podes pôr os pés para cima.", Mood.PROUD),
+                Line("Todos os alvos de hoje cumpridos.", Mood.PROUD),
+                Line("Dia fechado: treino, calorias e proteína no sítio.", Mood.PROUD),
             ).pick(seed)
-            day.kcalOver -> Line("Passámos um bocadinho das calorias hoje. Amanhã equilibra-se, sem dramas.", Mood.WINK)
+            day.kcalOver -> Line("Hoje passaste o alvo de calorias. Compensa ao longo da semana, sem cortes bruscos.", Mood.WOW)
             day.plan.kind == DayKind.TREINO && !day.workoutDone -> listOf(
-                Line("Hoje é dia de treino" + (programDay?.let { ": $it" } ?: "") + ". Bora lá?", Mood.FIRED),
-                Line("O ginásio está a chamar por ti" + (programDay?.let { " ($it)" } ?: "") + ".", Mood.FIRED),
-                Line("Treino marcado para hoje. Só tens de aparecer, o resto vem.", Mood.FIRED),
+                Line("Treino marcado para hoje" + (programDay?.let { ": $it" } ?: "") + ".", Mood.FIRED),
+                Line("Hoje é dia de treino" + (programDay?.let { " ($it)" } ?: "") + ". Começa pelo aquecimento.", Mood.FIRED),
             ).pick(seed)
-            day.plan.weighIn && !day.weighed && now.hour < 12 -> Line("Dia de pesagem! De manhã, em jejum, antes do café.", Mood.WOW)
-            day.plan.kind == DayKind.CARDIO && !day.moveOk -> Line("Hoje é cardio leve: ${week?.plan?.cardioMinutes ?: 30} minutos a andar já contam.", Mood.HAPPY)
-            day.meals == 0 && now.hour >= 10 -> Line("Ainda não registaste nada hoje. Conta-me o que comeste!", Mood.WOW)
-            !day.proteinOk && now.hour >= 17 -> Line("Faltam ${(day.proteinTarget - day.proteinG).toInt().coerceAtLeast(0)} g de proteína. Um iogurte grego resolve.", Mood.HAPPY)
+            day.plan.weighIn && !day.weighed && now.hour < 12 -> Line("Dia de pesagem: de manhã, em jejum, depois da casa de banho.", Mood.WOW)
+            day.plan.kind == DayKind.CARDIO && !day.moveOk -> Line("Cardio leve hoje: ${week?.plan?.cardioMinutes ?: 30} minutos de caminhada, bicicleta ou natação.", Mood.HAPPY)
+            day.meals == 0 && now.hour >= 10 -> Line("Ainda não há refeições registadas hoje.", Mood.WOW)
+            !day.proteinOk && now.hour >= 17 -> Line("Faltam ${(day.proteinTarget - day.proteinG).toInt().coerceAtLeast(0)} g de proteína para o alvo de hoje.", Mood.HAPPY)
             day.plan.kind == DayKind.DESCANSO -> listOf(
-                Line("Dia de folga. Os músculos crescem é a descansar.", Mood.HAPPY),
-                Line("Folga merecida. Aproveita para caminhar um bocadinho.", Mood.WINK),
+                Line("Dia de descanso. A recuperação também faz parte do plano.", Mood.SLEEPY),
+                Line("Folga hoje. Uma caminhada leve ajuda na recuperação.", Mood.SLEEPY),
             ).pick(seed)
             else -> listOf(
-                Line("Estás a ir bem. Um passo de cada vez.", Mood.HAPPY),
-                Line("Consistência ganha à perfeição. Continua!", Mood.HAPPY),
+                Line("No bom caminho. A consistência conta mais do que um dia perfeito.", Mood.HAPPY),
+                Line("Dentro do plano. Mantém o ritmo.", Mood.HAPPY),
             ).pick(seed)
         }
     }
@@ -55,11 +54,11 @@ object Voice {
     fun week(w: WeekStatus): Line {
         val s = w.score
         return when {
-            s >= 0.95f -> Line("Semana de campeã. Não há mais nada a pedir.", Mood.PROUD)
-            s >= 0.7f -> Line("Vais muito bem esta semana. Mantém o ritmo!", Mood.PROUD)
-            s >= 0.4f -> Line("Meio caminho feito. Ainda dá para fechar a semana em grande.", Mood.FIRED)
-            w.days.none { !it.isFuture && !it.isToday } -> Line("Semana nova, folha em branco. Vamos a isto?", Mood.WINK)
-            else -> Line("Semana mais lenta? Acontece. Escolhe um alvo para hoje e começa por aí.", Mood.HAPPY)
+            s >= 0.95f -> Line("Semana completa: todos os alvos cumpridos.", Mood.PROUD)
+            s >= 0.7f -> Line("Boa semana até agora. Mantém o ritmo até domingo.", Mood.PROUD)
+            s >= 0.4f -> Line("A meio dos alvos. Ainda há margem para fechar bem a semana.", Mood.FIRED)
+            w.days.none { !it.isFuture && !it.isToday } -> Line("Semana nova. Os alvos estão abaixo.", Mood.HAPPY)
+            else -> Line("Semana abaixo do plano. Escolhe um alvo para hoje e começa por aí.", Mood.WOW)
         }
     }
 }

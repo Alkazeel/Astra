@@ -110,7 +110,7 @@ fun DashboardScreen(vm: AppViewModel, nav: NavHostController) {
             }
         }
 
-        // A Estrela comenta o dia
+        // Nota do dia
         item {
             val line = pt.weightwatcher.app.plan.Voice.today(if (weights.isEmpty() && today.isEmpty()) null else todayStatus, week, programDay)
             BuddySays(line.text, line.mood)

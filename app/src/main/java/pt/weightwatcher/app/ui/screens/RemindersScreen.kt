@@ -105,9 +105,9 @@ fun RemindersScreen(vm: AppViewModel, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             BuddySays(
-                if (s.master) "Eu aviso-te, mas só quando faz falta: se já te pesaste ou já treinaste, fico calada."
-                else "Queres que te dê um toque? Prometo não ser chata.",
-                if (s.master) Mood.WINK else Mood.HAPPY,
+                if (s.master) "Só recebes avisos quando fazem falta: se já te pesaste, registaste ou treinaste, o lembrete não aparece."
+                else "Lembretes de pesagem, refeições, treino e resumo da semana, ligados ao teu plano.",
+                Mood.HAPPY, title = "Lembretes",
             )
             SectionCard(null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -143,7 +143,7 @@ fun RemindersScreen(vm: AppViewModel, onBack: () -> Unit) {
             OutlinedButton(onClick = {
                 scope.launch {
                     val app = ctx.applicationContext as AstraApp
-                    val m = Reminders.build(app, ReminderType.JANTAR) ?: pt.weightwatcher.app.notify.ReminderLogic.Message("Olá da Estrela!", "É assim que os lembretes aparecem.")
+                    val m = Reminders.build(app, ReminderType.JANTAR) ?: pt.weightwatcher.app.notify.ReminderLogic.Message("Astra", "É assim que os lembretes aparecem.")
                     Reminders.post(ctx, ReminderType.JANTAR, m)
                 }
             }, enabled = s.master, modifier = Modifier.fillMaxWidth()) { Text("Enviar um lembrete de teste") }

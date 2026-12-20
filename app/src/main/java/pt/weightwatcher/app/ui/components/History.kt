@@ -183,10 +183,10 @@ fun Segmented(options: List<String>, selected: Int, color: Color, modifier: Modi
     val outline = pt.weightwatcher.app.ui.theme.AstraColors.border
     Row(
         modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(50))
-            .border(2.dp, outline, RoundedCornerShape(50)),
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(50)),
     ) {
         options.forEachIndexed { i, label ->
-            if (i > 0) Box(Modifier.width(2.dp).fillMaxHeight().background(outline))
+            if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(MaterialTheme.colorScheme.outline))
             val sel = i == selected
             Box(
                 Modifier.weight(1f).fillMaxHeight()

@@ -63,11 +63,12 @@ object Palettes {
     fun byId(id: String?) = all.firstOrNull { it.id == id } ?: all.first()
 }
 
-/** "Tinta" dos contornos e sombras (estilo autocolante). */
+/** Tinta do texto e linhas finas dos cartões. */
 object Ink {
-    val light = Color(0xFF1D1A2B)
+    val light = Color(0xFF17161C)
     val dark = Color(0xFF060510)
-    val borderDark = Color(0xFF3E3858)
+    val hairline = Color(0xFFE6E2DA)
+    val hairlineDark = Color(0xFF2C2A36)
 }
 
 /** Cores fixas por área, para distinguir à primeira vista. */
@@ -102,7 +103,7 @@ object AstraColors {
     /** Fundo do cartão de destaque: cor lisa da paleta. */
     val heroGradient: Brush @Composable @ReadOnlyComposable get() = androidx.compose.ui.graphics.SolidColor(LocalPalette.current.hero)
     val ink: Color @Composable @ReadOnlyComposable get() = if (LocalDark.current) Ink.dark else Ink.light
-    val border: Color @Composable @ReadOnlyComposable get() = if (LocalDark.current) Ink.borderDark else Ink.light
+    val border: Color @Composable @ReadOnlyComposable get() = if (LocalDark.current) Ink.hairlineDark else Ink.hairline
 }
 
 private fun lightScheme(p: Palette): ColorScheme = lightColorScheme(
@@ -113,12 +114,12 @@ private fun lightScheme(p: Palette): ColorScheme = lightColorScheme(
     tertiary = Color(0xFFD69A00), onTertiary = Color.White,
     tertiaryContainer = Color(0xFFFFF1C2), onTertiaryContainer = Color(0xFF3F2A00),
     error = Color(0xFFE5303F),
-    background = Color(0xFFFFF6E9), onBackground = Ink.light,
-    surface = Color(0xFFFFF6E9), onSurface = Ink.light,
-    surfaceVariant = Color(0xFFF3E6D3), onSurfaceVariant = Color(0xFF6A5F70),
-    outline = Color(0xFF8E8496), outlineVariant = Color(0xFFEADCC8),
-    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFFFFCF6), surfaceContainer = Color(0xFFFFFDF8),
-    surfaceContainerHigh = Color(0xFFFBEFDD), surfaceContainerHighest = Color(0xFFFFFDF8),
+    background = Color(0xFFF5F4F0), onBackground = Ink.light,
+    surface = Color(0xFFF5F4F0), onSurface = Ink.light,
+    surfaceVariant = Color(0xFFEBE9E3), onSurfaceVariant = Color(0xFF64626C),
+    outline = Color(0xFFB9B6BF), outlineVariant = Color(0xFFE6E2DA),
+    surfaceContainerLowest = Color.White, surfaceContainerLow = Color.White, surfaceContainer = Color.White,
+    surfaceContainerHigh = Color(0xFFEFEDE8), surfaceContainerHighest = Color.White,
 )
 
 private fun darkScheme(p: Palette): ColorScheme = darkColorScheme(
@@ -129,36 +130,36 @@ private fun darkScheme(p: Palette): ColorScheme = darkColorScheme(
     tertiary = Color(0xFFFFCE45), onTertiary = Color(0xFF3F2A00),
     tertiaryContainer = Color(0xFF4F3800), onTertiaryContainer = Color(0xFFFFF1C2),
     error = Color(0xFFFF7A85),
-    background = Color(0xFF15121F), onBackground = Color(0xFFF4EFFA),
-    surface = Color(0xFF15121F), onSurface = Color(0xFFF4EFFA),
-    surfaceVariant = Color(0xFF2E2842), onSurfaceVariant = Color(0xFFB9B0CC),
-    outline = Color(0xFF5A5275), outlineVariant = Color(0xFF2E2842),
-    surfaceContainerLowest = Color(0xFF0F0D17), surfaceContainerLow = Color(0xFF1C1829),
-    surfaceContainer = Color(0xFF221D33), surfaceContainerHigh = Color(0xFF2A243D),
-    surfaceContainerHighest = Color(0xFF262038),
+    background = Color(0xFF101014), onBackground = Color(0xFFF2F1F5),
+    surface = Color(0xFF101014), onSurface = Color(0xFFF2F1F5),
+    surfaceVariant = Color(0xFF26252D), onSurfaceVariant = Color(0xFFAAA8B4),
+    outline = Color(0xFF4A4853), outlineVariant = Color(0xFF26252D),
+    surfaceContainerLowest = Color(0xFF0B0B0E), surfaceContainerLow = Color(0xFF17171C),
+    surfaceContainer = Color(0xFF1A1A20), surfaceContainerHigh = Color(0xFF222228),
+    surfaceContainerHighest = Color(0xFF1E1E24),
 )
 
 private val AstraShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
     extraLarge = RoundedCornerShape(32.dp),
 )
 
-/** Títulos e números: Bricolage Grotesque (tem personalidade, sem ser infantil). */
+/** Títulos e números: Archivo semicondensada, de cartaz desportivo. */
 val Display = FontFamily(
-    Font(R.font.bricolage_600, FontWeight.SemiBold),
-    Font(R.font.bricolage_800, FontWeight.Bold),
-    Font(R.font.bricolage_800, FontWeight.ExtraBold),
+    Font(R.font.archivo_600, FontWeight.SemiBold),
+    Font(R.font.archivo_800, FontWeight.Bold),
+    Font(R.font.archivo_800, FontWeight.ExtraBold),
 )
-/** Texto corrido: Nunito, arredondada e simpática. */
+/** Texto corrido: IBM Plex Sans, sóbria e muito legível. */
 val Body = FontFamily(
-    Font(R.font.nunito_400, FontWeight.Normal),
-    Font(R.font.nunito_600, FontWeight.Medium),
-    Font(R.font.nunito_700, FontWeight.SemiBold),
-    Font(R.font.nunito_800, FontWeight.Bold),
-    Font(R.font.nunito_800, FontWeight.ExtraBold),
+    Font(R.font.plex_400, FontWeight.Normal),
+    Font(R.font.plex_500, FontWeight.Medium),
+    Font(R.font.plex_600, FontWeight.SemiBold),
+    Font(R.font.plex_700, FontWeight.Bold),
+    Font(R.font.plex_700, FontWeight.ExtraBold),
 )
 
 private val base = Typography()
@@ -172,18 +173,18 @@ private val AstraType = Typography(
     headlineMedium = base.headlineMedium.d(FontWeight.ExtraBold, -0.6),
     headlineSmall = base.headlineSmall.d(FontWeight.Bold, -0.4),
     titleLarge = base.titleLarge.d(FontWeight.Bold, -0.3),
-    titleMedium = base.titleMedium.d(FontWeight.SemiBold, -0.1),
-    titleSmall = base.titleSmall.b(FontWeight.Bold),
+    titleMedium = base.titleMedium.d(FontWeight.SemiBold, 0.0),
+    titleSmall = base.titleSmall.b(FontWeight.SemiBold),
     bodyLarge = base.bodyLarge.b(FontWeight.Normal),
     bodyMedium = base.bodyMedium.b(FontWeight.Normal),
     bodySmall = base.bodySmall.b(FontWeight.Medium),
-    labelLarge = base.labelLarge.b(FontWeight.Bold),
-    labelMedium = base.labelMedium.b(FontWeight.Bold).copy(letterSpacing = 0.3.sp),
-    labelSmall = base.labelSmall.b(FontWeight.SemiBold),
+    labelLarge = base.labelLarge.b(FontWeight.SemiBold),
+    labelMedium = base.labelMedium.b(FontWeight.SemiBold).copy(letterSpacing = 0.3.sp),
+    labelSmall = base.labelSmall.b(FontWeight.Medium),
 )
 
 /** Estilo das etiquetas pequenas por cima dos números (ex.: "PESO ATUAL"). */
-val OverlineStyle = TextStyle(fontFamily = Body, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.4.sp)
+val OverlineStyle = TextStyle(fontFamily = Body, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.4.sp)
 
 @Composable
 fun AstraTheme(mode: String = "system", palette: String = "astra", content: @Composable () -> Unit) {

@@ -154,8 +154,8 @@ fun PlanScreen(vm: AppViewModel, nav: NavHostController) {
                     Text("A tua semana", style = MaterialTheme.typography.headlineLarge)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = { vm.weekShown.value = shown.minusWeeks(1) }, Modifier.size(32.dp)) { Icon(Icons.Default.ChevronLeft, "Semana anterior") }
-                        Text(weekRange(shown) + if (shown == WeekPlan.weekStart(today)) " · esta semana" else "",
-                            style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        AutoSizeText(weekRange(shown) + if (shown == WeekPlan.weekStart(today)) " · esta semana" else "",
+                            Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         IconButton(onClick = { vm.weekShown.value = shown.plusWeeks(1) }, Modifier.size(32.dp)) { Icon(Icons.Default.ChevronRight, "Semana seguinte") }
                     }
                 }
@@ -399,7 +399,7 @@ fun PlanEditScreen(vm: AppViewModel, onBack: () -> Unit) {
             BuddySays(
                 "${kinds.count { it == DayKind.TREINO }} treinos, ${kinds.count { it == DayKind.CARDIO }} de cardio. " +
                     "Orçamento: $budget kcal por semana (média ${budget / 7} por dia).",
-                pt.weightwatcher.app.ui.components.Mood.HAPPY,
+                pt.weightwatcher.app.ui.components.Mood.HAPPY, title = "Resumo do plano",
             )
             SectionCard("Dias", icon = Icons.Default.EditNote, accent = Area.PLANO.color()) {
                 (0..6).forEach { i ->
