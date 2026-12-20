@@ -19,8 +19,9 @@ import java.net.URL
 data class UpdateInfo(val version: String, val notes: String, val apkUrl: String, val sizeBytes: Long)
 
 /**
- * Atualizações sem loja: lê a última release de um repositório GitHub público
- * (https://github.com/<repo>/releases), compara a versão e descarrega o APK.
+ * Atualizações sem loja. Num repositório GitHub público, a app lê primeiro o ficheiro
+ * `latest.json` do ramo `updates` (publicado junto com o APK) e, se não existir, a última release
+ * (https://github.com/<repo>/releases). Compara a versão e descarrega o APK.
  * O Android pede sempre confirmação antes de instalar; como a chave de assinatura é a mesma,
  * instala por cima e os dados ficam.
  */
@@ -60,6 +61,14 @@ object Updater {
         return null
     }
 
+    /** Formato de latest.json: {"version":"1.5.1","notes":"...","apk":"Astra-1.5.1.apk","size":123}. O apk pode ser relativo. */
+    fun parseManifest(json: String, baseUrl: String): UpdateInfo? {
+        val o = JSONObject(json)
+        val v = o.optString("version").takeIf { it.isNotBlank() } ?: return null
+        val apk = o.optString("apk").takeIf { it.isNotBlank() } ?: return null
+        return UpdateInfo(v.removePrefix("v"), o.optString("notes").trim(), if (apk.startsWith("http")) apk else "$baseUrl/$apk", o.optLong("size"))
+    }
+
     sealed interface Check {
         data class Available(val info: UpdateInfo) : Check
         data object UpToDate : Check
@@ -67,9 +76,20 @@ object Updater {
         data class Failed(val reason: String) : Check
     }
 
-    suspend fun check(repo: String, base: String = "https://api.github.com"): Check = withContext(Dispatchers.IO) {
+    suspend fun check(repo: String, base: String = "https://api.github.com", raw: String = "https://raw.githubusercontent.com"): Check = withContext(Dispatchers.IO) {
         if (repo.isBlank() || !repo.contains('/')) return@withContext Check.NotConfigured
         try {
+            val dir = "$raw/${repo.trim()}/updates"
+            val m = (URL("$dir/latest.json").openConnection() as HttpURLConnection).apply {
+                setRequestProperty("User-Agent", "Astra-Android")
+                useCaches = false
+                connectTimeout = 10_000; readTimeout = 15_000
+            }
+            if (m.responseCode == 200) {
+                val info = parseManifest(m.inputStream.bufferedReader().use { it.readText() }, dir)
+                if (info != null) return@withContext if (isNewer(info.version, currentVersion)) Check.Available(info) else Check.UpToDate
+            }
+            m.disconnect()
             val c = (URL("$base/repos/${repo.trim()}/releases/latest").openConnection() as HttpURLConnection).apply {
                 setRequestProperty("Accept", "application/vnd.github+json")
                 setRequestProperty("User-Agent", "Astra-Android")

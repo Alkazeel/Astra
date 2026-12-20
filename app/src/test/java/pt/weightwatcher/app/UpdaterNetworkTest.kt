@@ -27,6 +27,8 @@ class UpdaterNetworkTest {
         routes["/repos/eu/astra/releases/latest"] = Triple(200, """{"tag_name":"v9.0.0","body":"Novidades","draft":false,"prerelease":false,
             "assets":[{"name":"notas.txt","browser_download_url":"x"},{"name":"Astra.apk","size":5,"browser_download_url":"$base/dl"}]}""", null)
         routes["/repos/eu/velha/releases/latest"] = Triple(200, """{"tag_name":"v0.1","assets":[{"name":"Astra.apk","browser_download_url":"$base/dl"}]}""", null)
+        routes["/eu/manifesto/updates/latest.json"] = Triple(200, """{"version":"9.1.0","notes":"Olá","apk":"Astra-9.1.0.apk","size":5}""", null)
+        routes["/eu/manifesto/updates/Astra-9.1.0.apk"] = Triple(200, "APK91", null)
         routes["/dl"] = Triple(302, "", "$base/real.apk")
         routes["/real.apk"] = Triple(200, "APK!!", null)
         thread(isDaemon = true) {
@@ -50,7 +52,7 @@ class UpdaterNetworkTest {
     @After fun stop() = server.close()
 
     @Test fun findsNewerReleaseAndDownloads() = runBlocking {
-        val r = Updater.check("eu/astra", base)
+        val r = Updater.check("eu/astra", base, base)
         assertTrue(r.toString(), r is Updater.Check.Available)
         val info = (r as Updater.Check.Available).info
         assertEquals("9.0.0", info.version)
@@ -58,10 +60,17 @@ class UpdaterNetworkTest {
         assertEquals("APK!!", f.readText())
     }
 
-    @Test fun olderIsUpToDate() = runBlocking { assertEquals(Updater.Check.UpToDate, Updater.check("eu/velha", base)) }
+    @Test fun manifestOnUpdatesBranch() = runBlocking {
+        val r = Updater.check("eu/manifesto", base, base) as Updater.Check.Available
+        assertEquals("9.1.0", r.info.version)
+        assertEquals("$base/eu/manifesto/updates/Astra-9.1.0.apk", r.info.apkUrl)
+        assertEquals("APK91", Updater.download(RuntimeEnvironment.getApplication(), r.info) { }.readText())
+    }
+
+    @Test fun olderIsUpToDate() = runBlocking { assertEquals(Updater.Check.UpToDate, Updater.check("eu/velha", base, base)) }
 
     @Test fun privateOrMissingRepo() = runBlocking {
-        assertTrue(Updater.check("eu/nada", base) is Updater.Check.Failed)
-        assertEquals(Updater.Check.NotConfigured, Updater.check("", base))
+        assertTrue(Updater.check("eu/nada", base, base) is Updater.Check.Failed)
+        assertEquals(Updater.Check.NotConfigured, Updater.check("", base, base))
     }
 }

@@ -16,7 +16,7 @@ A Astra é a mesma app que se chamava WeightWatcher: o identificador interno (`p
 
 - **Semana** (1.5): plano semanal que junta treino e alimentação. Cada dia é de treino, cardio leve ou folga, com alvo de calorias, proteína e dias de pesagem; os alvos semanais (treinos, cardio, orçamento de calorias, dias com proteína, pesagens, dias registados e ritmo de perda) enchem à medida que registas. O plano é sugerido a partir do programa de treino e da meta de calorias, e pode ser editado.
 - **Lembretes** (1.5): notificações de pesagem, almoço, jantar (com as calorias que faltam), treino do dia e resumo da semana ao domingo. Só tocam quando fazem falta (se já te pesaste ou já treinaste, ficam caladas). Horas configuráveis.
-- **Atualizações** (1.5): a app procura versões novas nas releases de https://github.com/alkazeel/astra e instala por cima. O repositório tem de ser público para o telemóvel ver as versões.
+- **Atualizações** (1.5): a app procura versões novas em https://github.com/alkazeel/astra (ramo `updates`, ou nas releases) e instala por cima. O repositório tem de ser público para o telemóvel ver as versões.
 - **Estrela**: a mascote da Astra comenta o dia e a semana.
 
 - **Peso**: registo manual (com data), composição corporal opcional (gordura, músculo, água, visceral), meta e IMC. Gráfico detalhado (1M/3M/6M/1A/Tudo) com média de 7 dias, mínimo/máximo, meta e toque/arrasto para ver o valor de cada dia; ritmo por semana e data prevista para a meta. Registos agrupados por mês com a variação de cada pesagem.
@@ -34,7 +34,7 @@ O modelo de dados já está preparado: cada pesagem guarda a origem (`manual` ou
 ## Publicar uma versão nova
 
 1. Sobe `versionCode` e `versionName` em `app/build.gradle.kts` e compila (`gradlew assembleRelease`).
-2. No GitHub, cria uma release com a etiqueta `v<versão>` (ex.: `v1.5.1`) e anexa o APK.
+2. No ramo `updates` do repositório, põe o APK (ex.: `Astra-1.5.1.apk`) e atualiza `latest.json`: `{"version":"1.5.1","notes":"...","apk":"Astra-1.5.1.apk"}`. Em alternativa, cria uma release com a etiqueta `v1.5.1` e o APK anexado.
 3. A app encontra-a sozinha (verifica no máximo de 12 em 12 horas) ou em Definições > Atualizações.
 
 ## Compilar

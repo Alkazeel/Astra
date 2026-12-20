@@ -5,6 +5,3 @@ local.properties
 *.jks
 keystore.properties
 .idea/
-Astra.apk
-*.apk
-capturas/
