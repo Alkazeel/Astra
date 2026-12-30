@@ -58,7 +58,9 @@ import kotlinx.coroutines.delay
 import pt.weightwatcher.app.data.Dates
 import pt.weightwatcher.app.data.WorkoutSession
 import pt.weightwatcher.app.data.WorkoutSet
+import pt.weightwatcher.app.data.clean
 import pt.weightwatcher.app.data.fmt
+import pt.weightwatcher.app.ui.rememberBack
 import pt.weightwatcher.app.data.toDecimal
 import pt.weightwatcher.app.ui.AppViewModel
 import pt.weightwatcher.app.ui.components.ChartPoint
@@ -100,6 +102,7 @@ import pt.weightwatcher.app.workout.Programs
 import pt.weightwatcher.app.workout.Progress
 import pt.weightwatcher.app.workout.e1rm
 import pt.weightwatcher.app.workout.kg
+import pt.weightwatcher.app.suggestions.normalized
 import pt.weightwatcher.app.workout.label
 
 fun exerciseRoute(name: String) = "workout/exercise/" + Uri.encode(name)
@@ -236,31 +239,30 @@ fun WorkoutSessionScreen(vm: AppViewModel, nav: NavHostController, id: Long) {
     val all by vm.workoutSets.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val weights by vm.weights.collectAsStateWithLifecycle()
+    val back = rememberBack(nav)
     val s = session ?: return
-    val sets = all.filter { it.sessionId == id }
+    val sets = remember(all, id) { all.filter { it.sessionId == id } }
     val plan = PlanItem.decode(s.plan)
-    val exercises = (plan.map { it.exercise } + sets.map { it.exercise }).distinctBy { it.lowercase() }
+    val exercises = (plan.map { it.exercise } + sets.map { it.exercise }).distinctBy { it.normalized() }
     val running = s.endedAt == null
     var picking by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     var restUntil by rememberSaveable { mutableLongStateOf(0L) }
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(running) { while (running) { now = System.currentTimeMillis(); delay(1000) } }
 
     Scaffold(topBar = {
         TopAppBar(
             title = {
                 Column {
                     Text(s.dayName ?: "Treino livre", maxLines = 1)
-                    Text(if (running) "A decorrer · ${duration((now - s.startedAt) / 60_000)}" else "${Dates.day(s.startedAt)} · ${duration(minutes(s))}",
-                        style = MaterialTheme.typography.bodySmall)
+                    if (running) ElapsedText(s.startedAt)
+                    else Text("${Dates.day(s.startedAt)} · ${duration(minutes(s))}", style = MaterialTheme.typography.bodySmall)
                 }
             },
-            navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") } },
+            navigationIcon = { IconButton(onClick = back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") } },
             actions = {
                 if (running) TextButton(onClick = {
                     if (sets.isEmpty()) vm.deleteSession(s) else vm.finishWorkout(s)
-                    nav.popBackStack()
+                    back()
                 }) { Text("Terminar") }
                 else IconButton(onClick = { deleting = true }) { Icon(Icons.Default.DeleteOutline, "Apagar treino") }
             },
@@ -271,17 +273,7 @@ fun WorkoutSessionScreen(vm: AppViewModel, nav: NavHostController, id: Long) {
             contentPadding = ScreenPadding,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            val restLeft = (restUntil - now) / 1000
-            if (running && restLeft > 0) item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
-                    Row(Modifier.padding(12.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Timer, null)
-                        Text("  Descanso ${restLeft / 60}:${"%02d".format(restLeft % 60)}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                        TextButton(onClick = { restUntil += 30_000 }) { Text("+30 s") }
-                        TextButton(onClick = { restUntil = 0 }) { Text("Saltar") }
-                    }
-                }
-            }
+            if (running && restUntil > 0) item { RestCard(restUntil) { restUntil = it } }
             if (!running) item {
                 StatRow(
                     "Séries" to "${sets.size}",
@@ -307,7 +299,34 @@ fun WorkoutSessionScreen(vm: AppViewModel, nav: NavHostController, id: Long) {
         }
     }
     if (picking) ExercisePicker(onDismiss = { picking = false }) { vm.addExerciseToSession(id, it); picking = false }
-    if (deleting) ConfirmDelete("Treino de ${Dates.day(s.startedAt)} com ${sets.size} séries", { vm.deleteSession(s); nav.popBackStack() }, { deleting = false })
+    if (deleting) ConfirmDelete("Treino de ${Dates.day(s.startedAt)} com ${sets.size} séries", { vm.deleteSession(s); back() }, { deleting = false })
+}
+
+/** Tempo decorrido. Tem o seu próprio relógio, para o ecrã inteiro não ser redesenhado a cada segundo. */
+@Composable
+private fun ElapsedText(startedAt: Long) {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(startedAt) { while (true) { now = System.currentTimeMillis(); delay(1000) } }
+    Text("A decorrer · ${duration((now - startedAt) / 60_000)}", style = MaterialTheme.typography.bodySmall)
+}
+
+@Composable
+private fun RestCard(until: Long, onChange: (Long) -> Unit) {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(until) {
+        now = System.currentTimeMillis()
+        while (now < until) { delay(500); now = System.currentTimeMillis() }
+        onChange(0L)
+    }
+    val left = ((until - now + 999) / 1000).coerceAtLeast(0)
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
+        Row(Modifier.padding(12.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.Timer, null)
+            Text("  Descanso ${left / 60}:${"%02d".format(left % 60)}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            TextButton(onClick = { onChange(until + 30_000) }) { Text("+30 s") }
+            TextButton(onClick = { onChange(0L) }) { Text("Saltar") }
+        }
+    }
 }
 
 @Composable
@@ -327,7 +346,7 @@ private fun ExerciseCard(
     val sug = Progress.suggest(exercise, plan, previous.lastSets)
     val lastLogged = sessionSets.lastOrNull()
     var weight by remember(exercise, sessionSets.size) {
-        mutableStateOf((lastLogged?.weightKg ?: sug.weightKg)?.takeIf { it > 0 }?.fmt(1)?.removeSuffix(",0") ?: "")
+        mutableStateOf((lastLogged?.weightKg ?: sug.weightKg)?.takeIf { it > 0 }?.clean(2) ?: "")
     }
     var reps by remember(exercise, sessionSets.size) { mutableStateOf((lastLogged?.reps ?: sug.reps)?.toString() ?: "") }
     var toDelete by remember { mutableStateOf<WorkoutSet?>(null) }
@@ -347,7 +366,7 @@ private fun ExerciseCard(
                 "Última vez (${Dates.short(previous.lastDate!!)}): " + previous.lastSets.joinToString(", ") { it.label() },
                 style = MaterialTheme.typography.bodySmall,
             )
-            previous.bestE1rm?.let { Text("Recorde: ${it.label()} · 1RM est. ${it.e1rm().kg()}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            previous.bestE1rm?.let { Text("Recorde: ${it.label()} · 1RM est. ${it.e1rm().clean()} kg", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             Text("💡 ${sug.text}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
             sessionSets.forEachIndexed { i, set ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -407,12 +426,13 @@ private fun ExercisePicker(onDismiss: () -> Unit, onPick: (String) -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecordsScreen(vm: AppViewModel, nav: NavHostController) {
+    val back = rememberBack(nav)
     val sets by vm.workoutSets.collectAsStateWithLifecycle()
-    val names = sets.groupBy { it.exercise.lowercase() }.values.map { it.last().exercise }
+    val names = sets.groupBy { it.exercise.normalized() }.values.map { it.last().exercise }
     val stats = names.map { Progress.statsFor(it, sets) }.sortedByDescending { it.lastDate }
     Scaffold(topBar = {
         TopAppBar(title = { Text("Recordes pessoais") },
-            navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") } })
+            navigationIcon = { IconButton(onClick = back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") } })
     }) { pad ->
         LazyColumn(Modifier.fillMaxSize().padding(top = pad.calculateTopPadding()), contentPadding = ScreenPadding) {
             if (stats.isEmpty()) item { Text("Ainda sem treinos registados.", Modifier.padding(16.dp)) }
@@ -422,7 +442,7 @@ fun RecordsScreen(vm: AppViewModel, nav: NavHostController) {
                     supportingContent = {
                         Text(listOfNotNull(
                             st.heaviest?.let { "Máx. ${it.label()}" },
-                            st.bestE1rm?.let { "1RM est. ${it.e1rm().kg()}" },
+                            st.bestE1rm?.let { "1RM est. ${it.e1rm().clean()} kg" },
                             if (st.heaviest == null) st.mostReps?.let { "Máx. ${it.reps} reps" } else null,
                             st.lastSets.lastOrNull()?.let { "último ${it.label()}" },
                         ).joinToString(" · "))
@@ -440,6 +460,7 @@ fun RecordsScreen(vm: AppViewModel, nav: NavHostController) {
 fun ExerciseDetailScreen(vm: AppViewModel, nav: NavHostController, exercise: String) {
     val all by vm.workoutSets.collectAsStateWithLifecycle()
     val sessions by vm.sessions.collectAsStateWithLifecycle()
+    val back = rememberBack(nav)
     val sets = all.filter { Progress.same(it.exercise, exercise) }
     val st = Progress.statsFor(exercise, all)
     val bySession = sets.groupBy { it.sessionId }.toList().sortedByDescending { (_, l) -> l.first().timestamp }
@@ -447,7 +468,7 @@ fun ExerciseDetailScreen(vm: AppViewModel, nav: NavHostController, exercise: Str
 
     Scaffold(topBar = {
         TopAppBar(title = { Text(exercise, maxLines = 1) },
-            navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") } })
+            navigationIcon = { IconButton(onClick = back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") } })
     }) { pad ->
         LazyColumn(
             Modifier.fillMaxSize().padding(top = pad.calculateTopPadding()),
@@ -458,7 +479,7 @@ fun ExerciseDetailScreen(vm: AppViewModel, nav: NavHostController, exercise: Str
                 SectionCard("Recordes") {
                     StatRow(
                         "Peso máximo" to (st.heaviest?.label() ?: "–"),
-                        "1RM estimado" to (st.bestE1rm?.e1rm()?.kg() ?: "–"),
+                        "1RM estimado" to (st.bestE1rm?.e1rm()?.let { "${it.clean()} kg" } ?: "–"),
                         "Máx. reps" to (st.mostReps?.reps?.toString() ?: "–"),
                     )
                     Text("Melhor volume num treino: ${st.bestSessionVolume.fmt(0)} kg · ${st.sessions} treinos", style = MaterialTheme.typography.bodySmall)
@@ -528,11 +549,12 @@ private fun LevelCard(l: Level, modifier: Modifier, current: Boolean, onClick: (
 @Composable
 fun ProgramsScreen(vm: AppViewModel, nav: NavHostController, startLevel: String? = null) {
     val settings by vm.settings.collectAsStateWithLifecycle()
+    val back = rememberBack(nav)
     var level by rememberSaveable { mutableStateOf(startLevel) }
     val shown = Programs.all.filter { level == null || it.level.name == level }
     Scaffold(topBar = {
         TopAppBar(title = { Text("Programas de treino") },
-            navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") } })
+            navigationIcon = { IconButton(onClick = back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") } })
     }) { pad ->
         LazyColumn(
             Modifier.fillMaxSize().padding(top = pad.calculateTopPadding()),

@@ -3,7 +3,7 @@ package pt.weightwatcher.app.workout
 import pt.weightwatcher.app.data.Dates
 import pt.weightwatcher.app.data.WorkoutSession
 import pt.weightwatcher.app.data.WorkoutSet
-import pt.weightwatcher.app.data.fmt
+import pt.weightwatcher.app.data.clean
 import pt.weightwatcher.app.suggestions.normalized
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -14,8 +14,8 @@ import kotlin.math.roundToInt
 fun e1rm(weight: Double, reps: Int): Double = if (reps <= 1) weight else weight * (1 + reps / 30.0)
 
 fun WorkoutSet.e1rm() = e1rm(weightKg, reps)
-fun WorkoutSet.label() = if (weightKg > 0) "${weightKg.fmt(1).removeSuffix(",0")} kg × $reps" else "$reps reps"
-fun Double.kg() = fmt(1).removeSuffix(",0") + " kg"
+fun WorkoutSet.label() = if (weightKg > 0) "${weightKg.clean(2)} kg × $reps" else "$reps reps"
+fun Double.kg() = clean(2) + " kg"
 
 data class ExerciseStats(
     val exercise: String,
@@ -104,6 +104,16 @@ object Progress {
         val i = program.days.indexOfFirst { it.name == last?.dayName }
         return program.days[(i + 1) % program.days.size]
     }
+
+    /** Fim do treino: se te esqueceste de o terminar, conta até pouco depois da última série e não até agora. */
+    fun endTime(startedAt: Long, lastSet: Long?, now: Long): Long {
+        val last = lastSet ?: startedAt
+        return if (now - last > 60 * 60_000L) last + 5 * 60_000L else now
+    }
+
+    /** Hora de uma série nova: agora, ou logo a seguir à última série se o treino já tinha acabado. */
+    fun setTime(session: WorkoutSession, lastSet: Long?, now: Long): Long =
+        if (session.endedAt == null) now else (lastSet ?: session.startedAt) + 1000
 
     fun weekStart(): Long = Dates.startOfDay(LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)))
 

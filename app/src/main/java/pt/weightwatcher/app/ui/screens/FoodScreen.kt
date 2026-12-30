@@ -59,6 +59,7 @@ import androidx.compose.material.icons.filled.BakeryDining
 import androidx.compose.material.icons.filled.DinnerDining
 import androidx.compose.material.icons.filled.Icecream
 import androidx.compose.material.icons.filled.Restaurant
+import pt.weightwatcher.app.data.clean
 import pt.weightwatcher.app.data.fmt
 import pt.weightwatcher.app.data.toDecimal
 import pt.weightwatcher.app.nutrition.NutritionItem
@@ -71,7 +72,7 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Button
@@ -104,7 +105,11 @@ fun FoodScreen(vm: AppViewModel, nav: NavHostController, startAdding: Boolean) {
     var dayEpoch by rememberSaveable { mutableStateOf(LocalDate.now().toEpochDay()) }
     val day = LocalDate.ofEpochDay(dayEpoch)
     val foods by remember(dayEpoch) { vm.foodsForDay(day) }.collectAsState(initial = emptyList())
-    val settings by vm.settings.collectAsStateWithLifecycle()
+    val plan by vm.plan.collectAsStateWithLifecycle()
+    // se estavas a ver "Hoje" e entretanto mudou o dia, passa para o novo dia
+    val today by vm.day.collectAsStateWithLifecycle()
+    var seenToday by rememberSaveable { mutableStateOf(today.toEpochDay()) }
+    LaunchedEffect(today) { if (dayEpoch == seenToday) dayEpoch = today.toEpochDay(); seenToday = today.toEpochDay() }
     // atalho do Início: abre logo o ecrã de adicionar (só uma vez)
     var autoOpened by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(startAdding) {
@@ -117,8 +122,8 @@ fun FoodScreen(vm: AppViewModel, nav: NavHostController, startAdding: Boolean) {
             TopAppBar(title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { dayEpoch-- }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Dia anterior") }
-                    Text(if (day == LocalDate.now()) "Hoje" else Dates.dayName(day), Modifier.weight(1f), maxLines = 1)
-                    IconButton(enabled = day < LocalDate.now(), onClick = { dayEpoch++ }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Dia seguinte") }
+                    Text(if (day == today) "Hoje" else Dates.dayName(day), Modifier.weight(1f), maxLines = 1)
+                    IconButton(enabled = day < today, onClick = { dayEpoch++ }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Dia seguinte") }
                 }
             }, actions = {
                 IconButton(onClick = { nav.navigate("tips") }) { Icon(Icons.Default.Lightbulb, "Sugestões saudáveis", tint = Area.SUGESTOES.color()) }
@@ -137,7 +142,7 @@ fun FoodScreen(vm: AppViewModel, nav: NavHostController, startAdding: Boolean) {
             item {
                 SectionCard("Resumo do dia", icon = Icons.Default.Restaurant, accent = Area.COMIDA.color()) {
                     val kcal = foods.sumOf { it.calories }
-                    val goal = settings.dailyKcalGoal
+                    val goal = plan.day(day).kcal
                     StatRow("kcal" to "$kcal / $goal", (if (kcal <= goal) "Restam" else "Acima") to "${kotlin.math.abs(goal - kcal)}")
                     LinearProgressIndicator(
                         progress = { (kcal.toFloat() / goal).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(),
@@ -196,8 +201,6 @@ fun FoodScreen(vm: AppViewModel, nav: NavHostController, startAdding: Boolean) {
     toDelete?.let { e -> ConfirmDelete("${e.name} (${e.calories} kcal)", { vm.deleteFood(e) }, { toDelete = null }) }
 }
 
-private fun Double.clean() = if (this % 1.0 == 0.0) toInt().toString() else fmt(1)
-
 /** Texto da quantidade guardado no registo, ex.: "2 × 1 ovo (110 g)" ou "150 g". */
 private fun quantityText(item: NutritionItem, amount: Double, portion: Portion?, grams: Double) =
     if (portion == null) "${amount.clean()} ${item.unit}"
@@ -214,9 +217,9 @@ fun AddFoodScreen(vm: AppViewModel, day: LocalDate, onDismiss: () -> Unit, editi
     var meal by rememberSaveable { mutableStateOf(editing?.let { Meal.of(it.meal) } ?: Meal.forNow(LocalTime.now().hour)) }
     var name by rememberSaveable { mutableStateOf(editing?.name ?: "") }
     var kcal by rememberSaveable { mutableStateOf(editing?.calories?.toString() ?: "") }
-    var protein by rememberSaveable { mutableStateOf(editing?.proteinG?.fmt(0) ?: "") }
-    var carbs by rememberSaveable { mutableStateOf(editing?.carbsG?.fmt(0) ?: "") }
-    var fat by rememberSaveable { mutableStateOf(editing?.fatG?.fmt(0) ?: "") }
+    var protein by rememberSaveable { mutableStateOf(editing?.proteinG?.clean() ?: "") }
+    var carbs by rememberSaveable { mutableStateOf(editing?.carbsG?.clean() ?: "") }
+    var fat by rememberSaveable { mutableStateOf(editing?.fatG?.clean() ?: "") }
     var qty by rememberSaveable { mutableStateOf(editing?.quantity ?: "") }
     var closed by rememberSaveable { mutableStateOf(editing != null) } // escolheu algo da lista: esconde as sugestões
     var item by remember { mutableStateOf<NutritionItem?>(null) }
@@ -254,7 +257,7 @@ fun AddFoodScreen(vm: AppViewModel, day: LocalDate, onDismiss: () -> Unit, editi
         val g = grams ?: return@LaunchedEffect
         val n = it.forGrams(g)
         kcal = n.kcal.toString()
-        protein = n.protein?.fmt(0) ?: ""; carbs = n.carbs?.fmt(0) ?: ""; fat = n.fat?.fmt(0) ?: ""
+        protein = n.protein?.clean() ?: ""; carbs = n.carbs?.clean() ?: ""; fat = n.fat?.clean() ?: ""
         qty = quantityText(it, amountNum, portion, g)
     }
 
@@ -267,11 +270,14 @@ fun AddFoodScreen(vm: AppViewModel, day: LocalDate, onDismiss: () -> Unit, editi
 
     val k = kcal.toIntOrNull()
     val canSave = name.isNotBlank() && k != null && k in 0..10000
-    val save = {
+    var saved by remember { mutableStateOf(false) } // dois toques rápidos não gravam a refeição duas vezes
+    val save: () -> Unit = save@{
+        if (saved) return@save
+        saved = true
         vm.addFood(FoodEntry(
             id = editing?.id ?: 0L, // mesmo id: substitui o registo em vez de criar outro
             timestamp = editing?.timestamp
-                ?: if (day == LocalDate.now()) System.currentTimeMillis() else Dates.startOfDay(day) + meal.usualHour * 3_600_000L,
+                ?: if (day == LocalDate.now()) System.currentTimeMillis() else Dates.at(day, meal.usualHour),
             meal = meal.name, name = name.trim(), calories = k!!,
             proteinG = protein.toDecimal(), carbsG = carbs.toDecimal(), fatG = fat.toDecimal(), quantity = qty.ifBlank { null },
         ))
@@ -292,8 +298,13 @@ fun AddFoodScreen(vm: AppViewModel, day: LocalDate, onDismiss: () -> Unit, editi
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (day != LocalDate.now()) Text(Dates.dayName(day), style = MaterialTheme.typography.labelLarge, color = accent)
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Meal.entries.forEach { m ->
+                // começa já na refeição escolhida: ao jantar, o botão "Jantar" ficava fora do ecrã
+                LazyRow(
+                    Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    state = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = (meal.ordinal - 1).coerceAtLeast(0)),
+                ) {
+                    items(Meal.entries.size) { i ->
+                        val m = Meal.entries[i]
                         val c = mealColor(m)
                         FilterChip(
                             selected = meal == m, onClick = { meal = m }, label = { Text(m.label, maxLines = 1) },
@@ -334,7 +345,7 @@ fun AddFoodScreen(vm: AppViewModel, day: LocalDate, onDismiss: () -> Unit, editi
                 mine.forEach { e ->
                     FoodOption(e.name, "${e.calories} kcal" + (e.quantity?.let { " · $it" } ?: "") + " · já registaste", Icons.Default.History, accent) {
                         name = e.name; kcal = e.calories.toString(); qty = e.quantity ?: ""
-                        protein = e.proteinG?.fmt(0) ?: ""; carbs = e.carbsG?.fmt(0) ?: ""; fat = e.fatG?.fmt(0) ?: ""
+                        protein = e.proteinG?.clean() ?: ""; carbs = e.carbsG?.clean() ?: ""; fat = e.fatG?.clean() ?: ""
                         item = null; closed = true
                     }
                 }
@@ -378,13 +389,14 @@ fun AddFoodScreen(vm: AppViewModel, day: LocalDate, onDismiss: () -> Unit, editi
                             IconButton(onClick = { item = null; closed = false }) { Icon(Icons.Default.Close, "Trocar alimento") }
                         }
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            val chip = FilterChipDefaults.filterChipColors(selectedContainerColor = accent, selectedLabelColor = pt.weightwatcher.app.ui.components.onAccent())
                             it.portions.forEachIndexed { i, p ->
-                                FilterChip(selected = portionIdx == i, onClick = {
+                                FilterChip(colors = chip, selected = portionIdx == i, onClick = {
                                     if (portionIdx == -1) amount = "1"
                                     portionIdx = i
                                 }, label = { Text("${p.label} · ${p.grams.clean()} ${it.unit}") })
                             }
-                            FilterChip(selected = portionIdx == -1, onClick = {
+                            FilterChip(colors = chip, selected = portionIdx == -1, onClick = {
                                 if (portionIdx != -1) amount = (grams ?: 100.0).clean()
                                 portionIdx = -1
                             }, label = { Text(if (it.liquid) "em ml" else "em gramas") })

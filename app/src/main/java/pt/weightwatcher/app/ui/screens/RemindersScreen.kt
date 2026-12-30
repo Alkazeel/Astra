@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.launch
 import pt.weightwatcher.app.AstraApp
 import pt.weightwatcher.app.notify.ReminderType
@@ -85,6 +86,9 @@ fun RemindersScreen(vm: AppViewModel, onBack: () -> Unit) {
     var editing by remember { mutableStateOf<ReminderType?>(null) }
     var denied by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    // volta a verificar ao regressar das definições do Android
+    var allowed by remember { mutableStateOf(true) }
+    LifecycleResumeEffect(s.master) { allowed = Reminders.enabled(ctx); if (allowed) denied = false; onPauseOrDispose { } }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         denied = !ok
         if (ok) vm.saveReminders(ctx, s.copy(master = true))
@@ -117,8 +121,14 @@ fun RemindersScreen(vm: AppViewModel, onBack: () -> Unit) {
                     }
                     Switch(checked = s.master, onCheckedChange = { setMaster(it) })
                 }
-                if (denied) Text("O Android não deu autorização. Podes ativá-la em Definições > Apps > Astra > Notificações.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                if (denied || (s.master && !allowed)) {
+                    Text("O Android está a bloquear as notificações da Astra, por isso os lembretes não aparecem.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    OutlinedButton(onClick = {
+                        ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName))
+                    }) { Text("Abrir definições do Android") }
+                }
             }
             SectionCard("Quando") {
                 ReminderType.entries.forEach { t ->

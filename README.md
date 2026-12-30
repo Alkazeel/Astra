@@ -34,7 +34,7 @@ O modelo de dados já está preparado: cada pesagem guarda a origem (`manual` ou
 ## Publicar uma versão nova
 
 1. Sobe `versionCode` e `versionName` em `app/build.gradle.kts` e compila (`gradlew assembleRelease`).
-2. No ramo `updates` do repositório, põe o APK (ex.: `Astra-1.5.1.apk`) e atualiza `latest.json`: `{"version":"1.5.1","notes":"...","apk":"Astra-1.5.1.apk"}`. Em alternativa, cria uma release com a etiqueta `v1.5.1` e o APK anexado.
+2. No ramo `updates` do repositório, põe o APK (ex.: `Astra-1.5.2.apk`) e atualiza `latest.json`: `{"version":"1.5.2","notes":"...","apk":"Astra-1.5.2.apk"}`. Em alternativa, cria uma release com a etiqueta `v1.5.2` e o APK anexado.
 3. A app encontra-a sozinha (verifica no máximo de 12 em 12 horas) ou em Definições > Atualizações.
 
 ## Compilar

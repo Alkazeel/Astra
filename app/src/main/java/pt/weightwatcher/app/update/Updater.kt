@@ -104,7 +104,10 @@ object Updater {
                 else -> Check.Failed("O GitHub respondeu com o erro $code.")
             }
         } catch (e: IOException) {
-            Check.Failed("Sem ligação à internet.")
+            Check.Failed("Não consegui ligar ao GitHub. Verifica a internet.")
+        } catch (e: org.json.JSONException) {
+            // ex.: redes Wi-Fi com página de entrada respondem HTML; antes isto fechava a app no arranque
+            Check.Failed("O GitHub deu uma resposta inesperada. Tenta noutra rede.")
         }
     }
 

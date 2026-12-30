@@ -223,14 +223,14 @@ fun StatTile(label: String, value: String, color: Color, modifier: Modifier = Mo
 
 @Composable
 private fun AddWeightDialog(onDismiss: () -> Unit, onSave: (WeightEntry) -> Unit) {
-    var date by remember { mutableStateOf(LocalDate.now()) }
-    var weight by remember { mutableStateOf("") }
-    var fat by remember { mutableStateOf("") }
-    var muscle by remember { mutableStateOf("") }
-    var water by remember { mutableStateOf("") }
-    var visceral by remember { mutableStateOf("") }
-    var note by remember { mutableStateOf("") }
-    var more by remember { mutableStateOf(false) }
+    var date by rememberSaveable { mutableStateOf(LocalDate.now()) }
+    var weight by rememberSaveable { mutableStateOf("") }
+    var fat by rememberSaveable { mutableStateOf("") }
+    var muscle by rememberSaveable { mutableStateOf("") }
+    var water by rememberSaveable { mutableStateOf("") }
+    var visceral by rememberSaveable { mutableStateOf("") }
+    var note by rememberSaveable { mutableStateOf("") }
+    var more by rememberSaveable { mutableStateOf(false) }
     val w = weight.toDecimal()
 
     AlertDialog(

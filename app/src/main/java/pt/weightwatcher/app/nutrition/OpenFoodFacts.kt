@@ -20,7 +20,7 @@ object OpenFoodFacts {
     /** Pode ser trocado nos testes por um servidor local. */
     @Volatile internal var base = "https://world.openfoodfacts.org"
     private const val FIELDS = "code,product_name,product_name_pt,generic_name_pt,brands,nutriments,serving_quantity,product_quantity,product_quantity_unit,quantity"
-    private const val AGENT = "Astra/1.4 (Android; app pessoal de registo de calorias)"
+    private val AGENT = "Astra/${pt.weightwatcher.app.BuildConfig.VERSION_NAME} (Android; app pessoal de registo de calorias)"
 
     /** Erros de rede separados, para a mensagem ao utilizador dizer o que se passou de facto. */
     sealed class LookupException(msg: String, cause: Throwable? = null) : Exception(msg, cause)

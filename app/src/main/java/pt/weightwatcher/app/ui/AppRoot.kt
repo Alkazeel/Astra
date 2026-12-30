@@ -8,7 +8,10 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.Color
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import pt.weightwatcher.app.ui.theme.Area
 import pt.weightwatcher.app.ui.theme.AstraColors
 import pt.weightwatcher.app.ui.theme.color
@@ -68,6 +71,16 @@ fun NavHostController.goTab(route: String, restore: Boolean = true) = navigate(r
     restoreState = restore
 }
 
+/**
+ * Voltar atrás, mas só enquanto este ecrã é o que está no topo. Sem isto, dois toques rápidos na seta
+ * fechavam também o ecrã de baixo (e, no último, ficava tudo em branco).
+ */
+@Composable
+fun rememberBack(nav: NavHostController): () -> Unit {
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current as? androidx.navigation.NavBackStackEntry
+    return { if (owner == null || nav.currentBackStackEntry?.id == owner.id) nav.popBackStack() }
+}
+
 @Composable
 fun AppRoot(openRoute: MutableStateFlow<String?> = MutableStateFlow(null)) {
     val vm: AppViewModel = viewModel(factory = AppViewModel.Factory)
@@ -84,7 +97,14 @@ private fun AppContent(vm: AppViewModel, openRoute: MutableStateFlow<String?>) {
     LaunchedEffect(pending) {
         pending?.let { r -> nav.goTab(r, restore = false); openRoute.value = null }
     }
-    LaunchedEffect(Unit) { vm.autoCheckUpdate() }
+    // a app pode ficar aberta de um dia para o outro: o "hoje" tem de acompanhar
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            vm.autoCheckUpdate()
+            while (true) { vm.refreshDay(); delay(30_000) }
+        }
+    }
 
     Scaffold(
         bottomBar = {
@@ -120,10 +140,10 @@ private fun AppContent(vm: AppViewModel, openRoute: MutableStateFlow<String?>) {
                     navArgument("tab") { type = NavType.IntType; defaultValue = 0 },
                 ),
             ) { BodyScreen(vm, nav, startTab = it.arguments?.getInt("tab") ?: 0, startAdding = it.arguments?.getBoolean("add") == true) }
-            composable("measures/add") { AddMeasurementsScreen(vm, onDone = { nav.popBackStack() }) }
+            composable("measures/add") { AddMeasurementsScreen(vm, onDone = rememberBack(nav)) }
             composable("measures/{type}") { e ->
                 MeasurementType.of(e.arguments?.getString("type") ?: "")?.let { t ->
-                    MeasurementDetailScreen(vm, t, onBack = { nav.popBackStack() })
+                    MeasurementDetailScreen(vm, t, onBack = rememberBack(nav))
                 }
             }
             composable(
@@ -132,17 +152,17 @@ private fun AppContent(vm: AppViewModel, openRoute: MutableStateFlow<String?>) {
             ) { FoodScreen(vm, nav, startAdding = it.arguments?.getBoolean("add") == true) }
             composable("food/add/{day}", arguments = listOf(navArgument("day") { type = NavType.LongType })) {
                 pt.weightwatcher.app.ui.screens.AddFoodScreen(vm, java.time.LocalDate.ofEpochDay(it.arguments?.getLong("day") ?: java.time.LocalDate.now().toEpochDay()),
-                    onDismiss = { nav.popBackStack() })
+                    onDismiss = rememberBack(nav))
             }
             composable("food/edit/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { e ->
                 val id = e.arguments?.getLong("id") ?: 0L
                 val entry by androidx.compose.runtime.produceState<pt.weightwatcher.app.data.FoodEntry?>(null, id) { value = vm.food(id) }
                 entry?.let { f ->
                     pt.weightwatcher.app.ui.screens.AddFoodScreen(vm, pt.weightwatcher.app.data.Dates.toDate(f.timestamp), editing = f,
-                        onDismiss = { nav.popBackStack() })
+                        onDismiss = rememberBack(nav))
                 }
             }
-            composable("tips") { SuggestionsScreen(vm, onBack = { nav.popBackStack() }) }
+            composable("tips") { SuggestionsScreen(vm, onBack = rememberBack(nav)) }
             composable("workout") { WorkoutScreen(vm, nav) }
             composable("workout/session/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) {
                 WorkoutSessionScreen(vm, nav, it.arguments?.getLong("id") ?: 0L)
@@ -153,10 +173,10 @@ private fun AppContent(vm: AppViewModel, openRoute: MutableStateFlow<String?>) {
                 arguments = listOf(navArgument("level") { type = NavType.StringType; nullable = true; defaultValue = null }),
             ) { ProgramsScreen(vm, nav, it.arguments?.getString("level")) }
             composable("workout/exercise/{name}") { ExerciseDetailScreen(vm, nav, it.arguments?.getString("name").orEmpty()) }
-            composable("settings") { SettingsScreen(vm, nav, onBack = { nav.popBackStack() }) }
+            composable("settings") { SettingsScreen(vm, nav, onBack = rememberBack(nav)) }
             composable("plan") { pt.weightwatcher.app.ui.screens.PlanScreen(vm, nav) }
-            composable("plan/edit") { pt.weightwatcher.app.ui.screens.PlanEditScreen(vm, onBack = { nav.popBackStack() }) }
-            composable("reminders") { pt.weightwatcher.app.ui.screens.RemindersScreen(vm, onBack = { nav.popBackStack() }) }
+            composable("plan/edit") { pt.weightwatcher.app.ui.screens.PlanEditScreen(vm, onBack = rememberBack(nav)) }
+            composable("reminders") { pt.weightwatcher.app.ui.screens.RemindersScreen(vm, onBack = rememberBack(nav)) }
         }
     }
 }
