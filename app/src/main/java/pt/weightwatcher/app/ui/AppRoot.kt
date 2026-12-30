@@ -168,10 +168,7 @@ private fun AppContent(vm: AppViewModel, openRoute: MutableStateFlow<String?>) {
                 WorkoutSessionScreen(vm, nav, it.arguments?.getLong("id") ?: 0L)
             }
             composable("workout/records") { RecordsScreen(vm, nav) }
-            composable(
-                "workout/programs?level={level}",
-                arguments = listOf(navArgument("level") { type = NavType.StringType; nullable = true; defaultValue = null }),
-            ) { ProgramsScreen(vm, nav, it.arguments?.getString("level")) }
+            composable("workout/programs") { ProgramsScreen(vm, nav) }
             composable("workout/exercise/{name}") { ExerciseDetailScreen(vm, nav, it.arguments?.getString("name").orEmpty()) }
             composable("settings") { SettingsScreen(vm, nav, onBack = rememberBack(nav)) }
             composable("plan") { pt.weightwatcher.app.ui.screens.PlanScreen(vm, nav) }

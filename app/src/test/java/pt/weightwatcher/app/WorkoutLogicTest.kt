@@ -8,16 +8,49 @@ import org.junit.Test
 import pt.weightwatcher.app.data.WorkoutSession
 import pt.weightwatcher.app.data.WorkoutSet
 import pt.weightwatcher.app.workout.ExerciseLibrary
+import pt.weightwatcher.app.workout.Level
+import pt.weightwatcher.app.workout.Muscle
 import pt.weightwatcher.app.workout.PlanItem
 import pt.weightwatcher.app.workout.Programs
 import pt.weightwatcher.app.workout.Progress
 import pt.weightwatcher.app.workout.e1rm
+import pt.weightwatcher.app.workout.summary
 
 class WorkoutLogicTest {
     private fun set(session: Long, w: Double, r: Int, t: Long, ex: String = "Supino plano com barra") = WorkoutSet(0, session, ex, w, r, t)
 
     @Test fun allProgramExercisesAreInLibrary() {
         Programs.all.flatMap { it.days }.flatMap { it.items }.forEach { assertNotNull(it.exercise, ExerciseLibrary.find(it.exercise)) }
+    }
+
+    /** Os critérios dos programas: cada grupo grande 2× por semana e volume suficiente, sem exageros. */
+    @Test fun programsTrainEveryMuscleTwiceAWeek() {
+        val big = listOf(Muscle.PEITO, Muscle.COSTAS, Muscle.OMBROS, Muscle.QUADRICEPS, Muscle.POSTERIORES)
+        Programs.all.forEach { p ->
+            val volume = p.weeklyVolume
+            big.forEach { m ->
+                val days = p.days.count { d -> d.items.any { i -> ExerciseLibrary.find(i.exercise)!!.let { it.primary == m || m in it.secondary } } }
+                val perWeek = days.toDouble() * p.daysPerWeek / p.days.size
+                assertTrue("${p.name}: $m só $perWeek× por semana", perWeek >= 2)
+                val min = if (p.level == Level.INICIANTE) 5.0 else 9.0
+                assertTrue("${p.name}: $m com ${volume[m]} séries", volume.getValue(m) in min..20.0)
+            }
+            p.days.forEach { d -> assertTrue("${p.name}/${d.name}", d.items.sumOf { it.sets } in 12..20) }
+        }
+    }
+
+    @Test fun everyExerciseHasMuscleGroup() {
+        assertEquals(listOf("Burpees"), ExerciseLibrary.all.filter { it.primary == null }.map { it.name })
+    }
+
+    @Test fun replacedProgramKeepsDaysPerWeek() {
+        assertEquals("fullbody3", Programs.byId("ppl").id)
+        assertEquals(3, Programs.byId("ppl").daysPerWeek)
+    }
+
+    @Test fun summaryGroupsSameWeight() {
+        assertEquals("60 kg × 8, 7 · 65 kg × 5", listOf(set(1, 60.0, 8, 1), set(1, 60.0, 7, 2), set(1, 65.0, 5, 3)).summary())
+        assertEquals("45, 40 s", listOf(set(1, 0.0, 45, 1, "Prancha (segundos)"), set(1, 0.0, 40, 2, "Prancha (segundos)")).summary())
     }
 
     @Test fun planRoundTrip() {

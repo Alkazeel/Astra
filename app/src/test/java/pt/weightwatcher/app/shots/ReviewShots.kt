@@ -115,14 +115,29 @@ abstract class ReviewTour(private val prefix: String, private val mode: String, 
         back()
         click("Treino"); shot("15_treino")
         scrollEnd(); shot("16_treino_fim")
-        scrollTo("Programas por nível"); scrollTo("Avançado"); click("Avançado"); shot("17_programas_avancado")
-        scrollTo("Ver treinos"); rule.onAllNodesWithText("Ver treinos", substring = true, useUnmergedTree = true).onFirst().performClick(); shot("18_programa_aberto")
+        scrollTo("Programa"); click("Programa"); shot("17_programas")
+        click("Máquinas para começar"); shot("18_programa_aberto")
         back()
-        desc("Recordes"); shot("19_recordes")
+        scrollTo("Recordes"); click("Recordes"); shot("19_recordes")
         click("Supino plano com barra"); shot("20_exercicio")
         back(); back()
-        rule.onAllNodesWithText("Começar", substring = true).onFirst().performScrollTo().performClick(); shot("21_treino_em_curso")
+        scrollTo("Começar"); rule.onAllNodesWithText("Começar", substring = true).onFirst().performScrollTo().performClick()
+        rule.waitUntil(5000) { rule.onAllNodes(hasContentDescription("Registar série")).fetchSemanticsNodes().isNotEmpty() }
+        shot("21_treino_em_curso")
+        repeat(4) { i ->
+            rule.onAllNodes(hasContentDescription("Registar série")).onFirst().performScrollTo().performClick()
+            rule.waitUntil(5000) { rule.onAllNodesWithText("${i + 1}/15 séries", substring = true).fetchSemanticsNodes().isNotEmpty() }
+            rule.mainClock.advanceTimeBy(800); rule.waitForIdle()
+        }
+        shot("21b_treino_com_series")
+        rule.onAllNodes(hasContentDescription("Recorde") or hasContentDescription("Feita")).onFirst().performClick(); shot("21c_corrigir_serie")
+        click("Cancelar")
+        scrollTo("Elevação de pernas"); rule.onAllNodesWithText("Elevação de pernas").onFirst().performScrollTo().performClick(); shot("21d_peso_corporal")
         scrollEnd(); shot("22_treino_em_curso_fim")
+        back()
+        shot("22b_treino_a_decorrer")
+        scrollTo("Histórico");
+        clickLast("Corpo inteiro A"); shot("22c_treino_feito")
         back()
         clickLast("Semana"); shot("25_semana")
         scrollEnd(); shot("26_semana_fim")

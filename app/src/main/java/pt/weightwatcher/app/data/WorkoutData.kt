@@ -62,5 +62,6 @@ interface WorkoutDao {
     @Update suspend fun updateSession(s: WorkoutSession)
     @Delete suspend fun deleteSession(s: WorkoutSession)
     @Insert suspend fun insertSet(s: WorkoutSet): Long
+    @Update suspend fun updateSet(s: WorkoutSet)
     @Delete suspend fun deleteSet(s: WorkoutSet)
 }
