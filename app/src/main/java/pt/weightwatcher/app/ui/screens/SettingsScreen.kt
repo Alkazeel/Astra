@@ -65,7 +65,7 @@ import pt.weightwatcher.app.ui.components.SectionCard
 fun SettingsScreen(vm: AppViewModel, nav: androidx.navigation.NavHostController, onBack: () -> Unit) {
     val context = LocalContext.current
     val s by vm.settings.collectAsStateWithLifecycle()
-    var height by remember { mutableStateOf(s.heightCm?.fmt(0) ?: "") }
+    var height by remember { mutableStateOf(s.heightCm?.fmtUpTo(1, 0) ?: "") }
     var goal by remember { mutableStateOf(s.goalWeightKg?.fmtUpTo(2) ?: "") }
     var kcal by remember { mutableStateOf(s.dailyKcalGoal.toString()) }
     var protein by remember { mutableStateOf(s.proteinGoalG?.toString() ?: "") }
@@ -127,14 +127,22 @@ fun SettingsScreen(vm: AppViewModel, nav: androidx.navigation.NavHostController,
                 DecimalField(rest, { rest = it; saved = false }, "Descanso entre séries (treino)", Modifier.fillMaxWidth(), suffix = "s", integer = true)
                 Text("Para perder cerca de 0,5 kg por semana, a meta de calorias costuma ser ~500 kcal abaixo do que gastas por dia.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val ownPlan by vm.planCustomised.collectAsStateWithLifecycle()
+                if (ownPlan) Text("Tens um plano semanal teu: as calorias e a proteína de cada dia mudam-se no separador Semana, no lápis.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Button(onClick = {
-                    vm.saveSettings(s.copy(
-                        heightCm = height.toDecimal(),
-                        goalWeightKg = goal.toDecimal(),
+                    val h = height.toDecimal()?.let { if (it < 3) it * 100 else it } // aceita 1,78 m
+                    val n = s.copy(
+                        heightCm = if (height.isBlank()) null else h?.takeIf { it in 100.0..250.0 } ?: s.heightCm,
+                        goalWeightKg = if (goal.isBlank()) null else goal.toDecimal()?.takeIf { it in 20.0..400.0 } ?: s.goalWeightKg,
                         dailyKcalGoal = kcal.toIntOrNull()?.takeIf { it in 800..6000 } ?: s.dailyKcalGoal,
                         proteinGoalG = protein.toIntOrNull()?.takeIf { it > 0 },
                         restSeconds = rest.toIntOrNull()?.takeIf { it in 10..600 } ?: s.restSeconds,
-                    ))
+                    )
+                    vm.saveSettings(n)
+                    // mostra o que ficou mesmo guardado: valores impossíveis voltam ao anterior
+                    height = n.heightCm?.fmtUpTo(1, 0) ?: ""; goal = n.goalWeightKg?.fmtUpTo(2) ?: ""
+                    kcal = n.dailyKcalGoal.toString(); protein = n.proteinGoalG?.toString() ?: ""; rest = n.restSeconds.toString()
                     saved = true
                 }) { Text(if (saved) "Guardado ✓" else "Guardar") }
             }

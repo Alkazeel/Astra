@@ -152,6 +152,9 @@ object Reminders {
         }
     }
 
+    /** Autorização dada e notificações não bloqueadas nas definições do Android. */
+    fun enabled(ctx: Context) = canPost(ctx) && NotificationManagerCompat.from(ctx).areNotificationsEnabled()
+
     fun canPost(ctx: Context) = Build.VERSION.SDK_INT < 33 ||
         ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
@@ -163,6 +166,13 @@ object Reminders {
         return t
     }
 
+    /**
+     * Hora a marcar quando a app arranca. O Android pode entregar o alarme uns minutos depois da hora; se a app
+     * for aberta nesse intervalo, o lembrete em atraso ([planned]) mantém-se em vez de saltar para o dia seguinte.
+     */
+    fun resumeTrigger(planned: LocalDateTime?, next: LocalDateTime, now: LocalDateTime): LocalDateTime =
+        if (planned != null && !planned.isAfter(now) && planned.isAfter(now.minusHours(1))) planned else next
+
     private fun pending(ctx: Context, type: ReminderType): PendingIntent =
         PendingIntent.getBroadcast(
             ctx, type.id,
@@ -171,14 +181,20 @@ object Reminders {
         )
 
     /** Volta a marcar (ou cancela) todos os lembretes conforme as definições. */
-    fun scheduleAll(ctx: Context, s: ReminderSettings) = ReminderType.entries.forEach { schedule(ctx, it, s) }
+    fun scheduleAll(ctx: Context, s: ReminderSettings, keepLate: Boolean = false) = ReminderType.entries.forEach { schedule(ctx, it, s, keepLate) }
 
-    fun schedule(ctx: Context, type: ReminderType, s: ReminderSettings) {
+    fun schedule(ctx: Context, type: ReminderType, s: ReminderSettings, keepLate: Boolean = false) {
         val am = ctx.getSystemService(AlarmManager::class.java) ?: return
         val pi = pending(ctx, type)
         am.cancel(pi)
-        if (!s.active(type)) return
-        val at = nextTrigger(type, s.items.getValue(type), LocalDateTime.now())
+        val prefs = ctx.getSharedPreferences("reminders", Context.MODE_PRIVATE)
+        val key = "${type.name}.next"
+        if (!s.active(type)) { prefs.edit().remove(key).apply(); return }
+        val now = LocalDateTime.now()
+        val next = nextTrigger(type, s.items.getValue(type), now)
+        val planned = if (keepLate) prefs.getString(key, null)?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() } else null
+        val at = resumeTrigger(planned, next, now)
+        prefs.edit().putString(key, at.toString()).apply()
         val ms = at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         // inexato (pode atrasar uns minutos), mas não precisa de permissão de alarmes exatos
         am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pi)
@@ -237,10 +253,11 @@ class ReminderReceiver : BroadcastReceiver() {
     }
 }
 
-/** Depois de reiniciar o telemóvel (ou atualizar a app), os alarmes têm de ser marcados de novo. */
+/** Depois de reiniciar o telemóvel, atualizar a app ou mudar a hora/fuso, os alarmes têm de ser marcados de novo. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext as AstraApp
-        Reminders.scheduleAll(context, app.repository.reminders.state.value)
+        val clockChanged = intent.action == Intent.ACTION_TIME_CHANGED || intent.action == Intent.ACTION_TIMEZONE_CHANGED
+        Reminders.scheduleAll(context, app.repository.reminders.state.value, keepLate = !clockChanged)
     }
 }

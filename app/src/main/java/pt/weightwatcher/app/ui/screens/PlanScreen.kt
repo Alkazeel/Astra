@@ -137,8 +137,8 @@ fun PlanScreen(vm: AppViewModel, nav: NavHostController) {
     val sessions by vm.sessions.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val customised by vm.planCustomised.collectAsStateWithLifecycle()
-    val today = LocalDate.now()
-    var selected by rememberSaveable(shown) { mutableStateOf(if (shown == WeekPlan.weekStart(today)) today.dayOfWeek.value - 1 else 0) }
+    val today by vm.day.collectAsStateWithLifecycle()
+    var selected by rememberSaveable(shown, today) { mutableStateOf(if (shown == WeekPlan.weekStart(today)) today.dayOfWeek.value - 1 else 0) }
     val w = week ?: return
     val program = Programs.byId(settings.activeProgramId)
     val names = remember(w, sessions, program) { programDays(w, program, sessions) }
@@ -361,20 +361,25 @@ private fun WeekRow(title: String, value: String, progress: Float, color: Color,
 
 // ------------------------------------------------------------------ editar
 
+private fun <T : Any> stateListSaver() = androidx.compose.runtime.saveable.listSaver<androidx.compose.runtime.snapshots.SnapshotStateList<T>, T>(
+    save = { it.toList() }, restore = { l -> mutableStateListOf<T>().apply { addAll(l) } },
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlanEditScreen(vm: AppViewModel, onBack: () -> Unit) {
     val plan by vm.plan.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val weights by vm.weights.collectAsStateWithLifecycle()
-    val kinds = remember(plan) { mutableStateListOf(*plan.days.map { it.kind }.toTypedArray()) }
-    val kcal = remember(plan) { mutableStateListOf(*plan.days.map { it.kcal.toString() }.toTypedArray()) }
-    val weigh = remember(plan) { mutableStateListOf(*plan.days.map { it.weighIn }.toTypedArray()) }
-    var protein by remember(plan) { mutableStateOf(plan.proteinG.toString()) }
-    var proteinDays by remember(plan) { mutableStateOf(plan.proteinDaysTarget.toString()) }
-    var loss by remember(plan) { mutableStateOf(plan.weeklyLossKg.fmtUpTo(2)) }
-    var cardio by remember(plan) { mutableStateOf(plan.cardioMinutes.toString()) }
-    var logDays by remember(plan) { mutableStateOf(plan.logDaysTarget.toString()) }
+    // rememberSaveable: o que já mudaste não se perde ao rodar o ecrã
+    val kinds = rememberSaveable(plan, saver = stateListSaver()) { mutableStateListOf(*plan.days.map { it.kind }.toTypedArray()) }
+    val kcal = rememberSaveable(plan, saver = stateListSaver()) { mutableStateListOf(*plan.days.map { it.kcal.toString() }.toTypedArray()) }
+    val weigh = rememberSaveable(plan, saver = stateListSaver()) { mutableStateListOf(*plan.days.map { it.weighIn }.toTypedArray()) }
+    var protein by rememberSaveable(plan) { mutableStateOf(plan.proteinG.toString()) }
+    var proteinDays by rememberSaveable(plan) { mutableStateOf(plan.proteinDaysTarget.toString()) }
+    var loss by rememberSaveable(plan) { mutableStateOf(plan.weeklyLossKg.fmtUpTo(2)) }
+    var cardio by rememberSaveable(plan) { mutableStateOf(plan.cardioMinutes.toString()) }
+    var logDays by rememberSaveable(plan) { mutableStateOf(plan.logDaysTarget.toString()) }
 
     fun build() = WeekPlan(
         days = (0..6).map { DayPlan(kinds[it], kcal[it].toIntOrNull()?.coerceIn(800, 6000) ?: plan.days[it].kcal, weigh[it]) },

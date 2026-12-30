@@ -82,10 +82,11 @@ fun DashboardScreen(vm: AppViewModel, nav: NavHostController) {
     val sessions by vm.sessions.collectAsStateWithLifecycle()
     val week by vm.thisWeek.collectAsStateWithLifecycle()
     val update by vm.update.collectAsStateWithLifecycle()
+    val day by vm.day.collectAsStateWithLifecycle()
     val onHero = Color.White
     val todayStatus = week?.days?.firstOrNull { it.isToday }
     val program = Programs.byId(settings.activeProgramId)
-    val programDay = week?.let { w -> programDays(w, program, sessions)[LocalDate.now()] }
+    val programDay = week?.let { w -> programDays(w, program, sessions)[day] }
 
     LazyColumn(
         Modifier.fillMaxSize().statusBarsPadding(),
@@ -97,7 +98,7 @@ fun DashboardScreen(vm: AppViewModel, nav: NavHostController) {
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        pt.weightwatcher.app.plan.Voice.greeting() + " · " + Dates.dayName(LocalDate.now()),
+                        pt.weightwatcher.app.plan.Voice.greeting() + " · " + Dates.dayName(day),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text("Astra", style = MaterialTheme.typography.headlineLarge)
@@ -144,7 +145,7 @@ fun DashboardScreen(vm: AppViewModel, nav: NavHostController) {
                     Text("A partir daí acompanho a tua evolução, a meta e o IMC.", color = onHero.copy(alpha = 0.85f))
                 } else {
                     val first = weights.last()
-                    val monthAgo = weights.lastOrNull { it.timestamp >= Dates.startOfDay(LocalDate.now().minusDays(30)) }
+                    val monthAgo = weights.lastOrNull { it.timestamp >= Dates.startOfDay(day.minusDays(30)) }
                     val goal = settings.goalWeightKg
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -220,7 +221,8 @@ fun DashboardScreen(vm: AppViewModel, nav: NavHostController) {
         // Calorias
         item {
             val kcal = today.sumOf { it.calories }
-            val goal = settings.dailyKcalGoal
+            // o mesmo alvo do cartão "Hoje no plano": varia entre dias de treino e de folga
+            val goal = todayStatus?.plan?.kcal ?: settings.dailyKcalGoal
             val over = kcal > goal
             SectionCard("Calorias de hoje", icon = Icons.Default.Restaurant, accent = Area.COMIDA.color(), action = { TextButton(onClick = { nav.goTab("food") }) { Text("Ver") } }) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -247,7 +249,7 @@ fun DashboardScreen(vm: AppViewModel, nav: NavHostController) {
         if (weights.size >= 2) item {
             SectionCard("Evolução · 90 dias", icon = Icons.AutoMirrored.Filled.ShowChart, accent = Area.PESO.color(), action = { TextButton(onClick = { nav.goTab("weight") }) { Text("Ver") } }) {
                 LineChart(
-                    weights.filter { it.timestamp >= Dates.startOfDay(LocalDate.now().minusDays(90)) }.map { ChartPoint(it.timestamp, it.weightKg) },
+                    weights.filter { it.timestamp >= Dates.startOfDay(day.minusDays(90)) }.map { ChartPoint(it.timestamp, it.weightKg) },
                     goal = settings.goalWeightKg, unit = " kg", height = 180.dp, color = Area.PESO.color(), label = "peso",
                 )
             }

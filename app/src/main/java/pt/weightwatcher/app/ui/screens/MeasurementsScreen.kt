@@ -172,8 +172,13 @@ fun AddMeasurementsScreen(vm: AppViewModel, onDone: () -> Unit) {
     val entries by vm.measurements.collectAsStateWithLifecycle()
     val guides by vm.guides.collectAsStateWithLifecycle()
     val latest = latestByType(entries)
-    var date by remember { mutableStateOf(LocalDate.now()) }
-    val values = remember { mutableStateMapOf<MeasurementType, String>() }
+    var date by rememberSaveable { mutableStateOf(LocalDate.now()) }
+    // rememberSaveable: as medidas já escritas não se perdem ao rodar o ecrã
+    val values = rememberSaveable(saver = androidx.compose.runtime.saveable.listSaver(
+        save = { m -> m.map { (t, v) -> "${t.name}=$v" } },
+        restore = { l -> mutableStateMapOf<MeasurementType, String>().apply { l.forEach { e -> MeasurementType.of(e.substringBefore('='))?.let { put(it, e.substringAfter('=')) } } } },
+    )) { mutableStateMapOf<MeasurementType, String>() }
+    var saved by remember { mutableStateOf(false) }
     val parsed = values.mapNotNull { (t, v) -> v.toDecimal()?.takeIf { it in 5.0..300.0 }?.let { t to it } }
 
     Scaffold(topBar = {
@@ -181,7 +186,8 @@ fun AddMeasurementsScreen(vm: AppViewModel, onDone: () -> Unit) {
             title = { Text("Registar medidas") },
             navigationIcon = { IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") } },
             actions = {
-                TextButton(enabled = parsed.isNotEmpty(), onClick = {
+                TextButton(enabled = parsed.isNotEmpty() && !saved, onClick = {
+                    saved = true
                     val ts = if (date == LocalDate.now()) System.currentTimeMillis() else Dates.atNowTime(date)
                     vm.addMeasurements(parsed.map { (t, v) -> MeasurementEntry(timestamp = ts, type = t.name, valueCm = v) })
                     onDone()
@@ -232,11 +238,12 @@ fun MeasurementDetailScreen(vm: AppViewModel, type: MeasurementType, onBack: () 
     var notes by remember(guide?.notes) { mutableStateOf(guide?.notes ?: "") }
     var cameraUri by rememberSaveable { mutableStateOf<Uri?>(null) }
 
+    val photoFailed = { android.widget.Toast.makeText(context, "Não consegui abrir essa fotografia.", android.widget.Toast.LENGTH_LONG).show() }
     val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        uri?.let { vm.setGuidePhoto(type, it) }
+        uri?.let { vm.setGuidePhoto(type, it, photoFailed) }
     }
     val takePhoto = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
-        if (ok) cameraUri?.let { vm.setGuidePhoto(type, it) }
+        if (ok) cameraUri?.let { vm.setGuidePhoto(type, it, photoFailed) }
     }
 
     Scaffold(topBar = {
@@ -253,17 +260,18 @@ fun MeasurementDetailScreen(vm: AppViewModel, type: MeasurementType, onBack: () 
             item {
                 SectionCard("Onde medir", icon = Icons.Default.Straighten, accent = color) {
                     GuideThumb(type, guide, Modifier.fillMaxWidth().height(300.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = {
                             val dir = File(context.cacheDir, "camera").apply { mkdirs() }
                             val f = File(dir, "guide_${System.currentTimeMillis()}.jpg")
                             val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", f)
                             cameraUri = uri
                             takePhoto.launch(uri)
-                        }, colors = ButtonDefaults.outlinedButtonColors(contentColor = color)) { Icon(Icons.Default.PhotoCamera, null); Text(" Câmara") }
+                        }, colors = ButtonDefaults.outlinedButtonColors(contentColor = color)) { Icon(Icons.Default.PhotoCamera, null); Text(" Câmara", maxLines = 1, softWrap = false) }
                         OutlinedButton(onClick = {
                             pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                        }, colors = ButtonDefaults.outlinedButtonColors(contentColor = color)) { Icon(Icons.Default.PhotoLibrary, null); Text(" Galeria") }
+                        }, colors = ButtonDefaults.outlinedButtonColors(contentColor = color)) { Icon(Icons.Default.PhotoLibrary, null); Text(" Galeria", maxLines = 1, softWrap = false) }
                         if (guide?.photoPath != null) IconButton(onClick = { vm.removeGuidePhoto(type) }) { Icon(Icons.Default.DeleteOutline, "Remover foto") }
                     }
                     Text(type.howTo, style = MaterialTheme.typography.bodyMedium)

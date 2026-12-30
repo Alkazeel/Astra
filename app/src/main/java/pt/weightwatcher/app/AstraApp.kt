@@ -13,6 +13,6 @@ class AstraApp : Application() {
         super.onCreate()
         repository = Repository(this, AppDatabase.create(this), SettingsStore(this))
         pt.weightwatcher.app.notify.Reminders.ensureChannel(this)
-        pt.weightwatcher.app.notify.Reminders.scheduleAll(this, repository.reminders.state.value)
+        pt.weightwatcher.app.notify.Reminders.scheduleAll(this, repository.reminders.state.value, keepLate = true)
     }
 }

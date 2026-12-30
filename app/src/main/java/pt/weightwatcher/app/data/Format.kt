@@ -28,6 +28,8 @@ object Dates {
     fun toDateTime(ms: Long): LocalDateTime = Instant.ofEpochMilli(ms).atZone(zone).toLocalDateTime()
     fun atNowTime(d: LocalDate): Long = LocalDateTime.of(d, LocalTime.now()).atZone(zone).toInstant().toEpochMilli()
 
+    fun at(d: LocalDate, hour: Int): Long = d.atTime(hour, 0).atZone(zone).toInstant().toEpochMilli()
+
     fun day(ms: Long): String = dayFmt.format(toDate(ms))
     fun day(d: LocalDate): String = dayFmt.format(d)
     fun dayName(d: LocalDate): String = dayNameFmt.format(d).replaceFirstChar { it.uppercase(PT) }
@@ -61,5 +63,7 @@ fun Double.fmtUpTo(max: Int = 2, min: Int = 1): String {
     f.roundingMode = java.math.RoundingMode.HALF_UP
     return f.format(this + 0.0)
 }
+/** Macros e cargas: sem zeros a mais (12 · 12,5 · 21,25). */
+fun Double.clean(max: Int = 1): String = fmtUpTo(max, 0)
 fun Double.kg(): String = fmtUpTo(2)
 fun Double.signedKg(): String = if (kotlin.math.abs(this) < 0.005) 0.0.kg() else (if (this > 0) "+" else "") + kg()

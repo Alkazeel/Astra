@@ -28,7 +28,7 @@ object Voice {
         return when {
             doneAll -> listOf(
                 Line("Todos os alvos de hoje cumpridos.", Mood.PROUD),
-                Line("Dia fechado: treino, calorias e proteína no sítio.", Mood.PROUD),
+                Line(if (day.plan.kind == DayKind.DESCANSO) "Dia fechado: calorias e proteína no sítio." else "Dia fechado: treino, calorias e proteína no sítio.", Mood.PROUD),
             ).pick(seed)
             day.kcalOver -> Line("Hoje passaste o alvo de calorias. Compensa ao longo da semana, sem cortes bruscos.", Mood.WOW)
             day.plan.kind == DayKind.TREINO && !day.workoutDone -> listOf(
@@ -53,11 +53,20 @@ object Voice {
     /** Comentário da semana, para o ecrã Semana. */
     fun week(w: WeekStatus): Line {
         val s = w.score
+        if (w.days.none { it.isFuture || it.isToday }) return when {
+            s >= 0.95f -> Line("Semana completa: todos os alvos cumpridos.", Mood.PROUD)
+            s >= 0.7f -> Line("Boa semana: a maior parte dos alvos ficou cumprida.", Mood.PROUD)
+            s >= 0.4f -> Line("Esta semana ficou a meio dos alvos.", Mood.HAPPY)
+            else -> Line("Esta semana ficou abaixo do plano.", Mood.HAPPY)
+        }
+        // compara com os dias que já passaram: a meio da semana é normal ter só metade dos alvos
+        val elapsed = w.days.count { !it.isFuture && !it.isToday }
+        val pace = if (elapsed == 0) 1f else s / (elapsed / 7f)
         return when {
             s >= 0.95f -> Line("Semana completa: todos os alvos cumpridos.", Mood.PROUD)
-            s >= 0.7f -> Line("Boa semana até agora. Mantém o ritmo até domingo.", Mood.PROUD)
-            s >= 0.4f -> Line("A meio dos alvos. Ainda há margem para fechar bem a semana.", Mood.FIRED)
-            w.days.none { !it.isFuture && !it.isToday } -> Line("Semana nova. Os alvos estão abaixo.", Mood.HAPPY)
+            elapsed == 0 -> Line("Semana nova. Os alvos estão abaixo.", Mood.HAPPY)
+            pace >= 0.9f -> Line("Boa semana até agora. Mantém o ritmo até domingo.", Mood.PROUD)
+            pace >= 0.5f -> Line("Um pouco atrás do plano. Ainda há margem para fechar bem a semana.", Mood.FIRED)
             else -> Line("Semana abaixo do plano. Escolhe um alvo para hoje e começa por aí.", Mood.WOW)
         }
     }

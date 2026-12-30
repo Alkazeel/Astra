@@ -29,6 +29,7 @@ class UpdaterNetworkTest {
         routes["/repos/eu/velha/releases/latest"] = Triple(200, """{"tag_name":"v0.1","assets":[{"name":"Astra.apk","browser_download_url":"$base/dl"}]}""", null)
         routes["/eu/manifesto/updates/latest.json"] = Triple(200, """{"version":"9.1.0","notes":"Olá","apk":"Astra-9.1.0.apk","size":5}""", null)
         routes["/eu/manifesto/updates/Astra-9.1.0.apk"] = Triple(200, "APK91", null)
+        routes["/eu/portal/updates/latest.json"] = Triple(200, "<html>Entrar na rede</html>", null)
         routes["/dl"] = Triple(302, "", "$base/real.apk")
         routes["/real.apk"] = Triple(200, "APK!!", null)
         thread(isDaemon = true) {
@@ -68,6 +69,11 @@ class UpdaterNetworkTest {
     }
 
     @Test fun olderIsUpToDate() = runBlocking { assertEquals(Updater.Check.UpToDate, Updater.check("eu/velha", base, base)) }
+
+    /** Wi-Fi com página de entrada: responde 200 com HTML. Antes fechava a app no arranque. */
+    @Test fun captivePortalDoesNotCrash() = runBlocking {
+        assertTrue(Updater.check("eu/portal", base, base) is Updater.Check.Failed)
+    }
 
     @Test fun privateOrMissingRepo() = runBlocking {
         assertTrue(Updater.check("eu/nada", base, base) is Updater.Check.Failed)

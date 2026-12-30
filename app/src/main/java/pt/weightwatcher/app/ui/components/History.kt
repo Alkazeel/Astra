@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.LocalTextStyle
@@ -107,12 +108,12 @@ fun ListHeader(title: String, count: Int? = null, color: Color = MaterialTheme.c
 @Composable
 fun DateBadge(ms: Long, color: Color) {
     Column(
-        Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(color.copy(alpha = if (LocalDark.current) 0.22f else 0.12f)),
+        Modifier.width(46.dp).heightIn(min = 46.dp).clip(RoundedCornerShape(12.dp)).background(color.copy(alpha = if (LocalDark.current) 0.22f else 0.12f)).padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Text(Dates.toDate(ms).dayOfMonth.toString(), style = MaterialTheme.typography.titleMedium, color = color, fontWeight = FontWeight.Bold)
-        Text(Dates.weekday(ms), style = MaterialTheme.typography.labelSmall, color = color)
+        AutoSizeText(Dates.weekday(ms), style = MaterialTheme.typography.labelSmall, color = color)
     }
 }
 
