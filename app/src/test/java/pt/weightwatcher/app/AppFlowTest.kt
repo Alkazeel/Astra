@@ -108,7 +108,7 @@ class AppFlowTest {
 
         // Treino: começar o programa recomendado, registar séries e ver recordes
         click("Treino")
-        waitText("Próximo treino recomendado")
+        waitText("PRÓXIMO TREINO")
         rule.onAllNodes(androidx.compose.ui.test.hasText("Começar", substring = true) and androidx.compose.ui.test.hasClickAction()).onFirst().performScrollTo().performClick()
         waitText("A decorrer")
         waitText("Agachamento com barra")
@@ -117,10 +117,27 @@ class AppFlowTest {
         rule.onAllNodes(hasSetTextAction())[1].performTextInput("8")
         rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Registar série")).onFirst().performClick()
         waitText("Descanso")
-        waitText("60 kg × 8")
+        waitText("1/3")
+        // só um exercício aberto de cada vez; ao completar as séries previstas passa ao seguinte
+        check(rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size == 2)
+        repeat(2) { n ->
+            rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Registar série")).onFirst().performScrollTo().performClick()
+            rule.waitUntil(5_000) { if (n == 0) has("2/3") else rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Concluído")).fetchSemanticsNodes().isNotEmpty() }
+        }
+        waitText("60 kg × 8, 8, 8") // o "8" substituiu as repetições sugeridas, não se juntou a elas
+        // corrigir uma série já feita
+        rule.onAllNodesWithText("Agachamento com barra").onFirst().performScrollTo().performClick()
+        waitText("Toca numa série")
+        rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Recorde") or androidx.compose.ui.test.hasContentDescription("Feita")).onFirst().performScrollTo().performClick()
+        waitText("Apagar série")
+        rule.onAllNodes(hasSetTextAction())[1].performTextInput("10")
+        rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Guardar série")).onFirst().performScrollTo().performClick()
+        rule.onAllNodesWithText("Agachamento com barra").onFirst().performScrollTo().performClick()
+        waitText("60 kg × 10, 8, 8")
         click("Terminar")
         scrollTo("Corpo inteiro B") // o programa avançou para o dia seguinte
-        rule.onNodeWithContentDescriptionSafe("Recordes")
+        scrollTo("Recordes")
+        rule.onAllNodesWithText("Recordes").onFirst().performScrollTo().performClick()
         waitText("Recordes pessoais")
         waitText("1RM est.")
         rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }

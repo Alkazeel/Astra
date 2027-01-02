@@ -14,7 +14,20 @@ import kotlin.math.roundToInt
 fun e1rm(weight: Double, reps: Int): Double = if (reps <= 1) weight else weight * (1 + reps / 30.0)
 
 fun WorkoutSet.e1rm() = e1rm(weightKg, reps)
-fun WorkoutSet.label() = if (weightKg > 0) "${weightKg.clean(2)} kg × $reps" else "$reps reps"
+/** Exercícios em que se registam segundos em vez de repetições. */
+fun isTimed(exercise: String) = exercise.contains("segundos")
+fun WorkoutSet.label() = if (weightKg > 0) "${weightKg.clean(2)} kg × $reps" else if (isTimed(exercise)) "$reps s" else "$reps reps"
+
+/** Séries seguidas com o mesmo peso juntas: "60 kg × 8, 8, 7 · 65 kg × 5". */
+fun List<WorkoutSet>.summary(): String {
+    val groups = mutableListOf<MutableList<WorkoutSet>>()
+    forEach { s -> if (groups.lastOrNull()?.last()?.weightKg == s.weightKg) groups.last() += s else groups += mutableListOf(s) }
+    return groups.joinToString(" · ") { g ->
+        val reps = g.joinToString(", ") { it.reps.toString() }
+        val w = g.first().weightKg
+        if (w > 0) "${w.clean(2)} kg × $reps" else "$reps ${if (isTimed(g.first().exercise)) "s" else "reps"}"
+    }
+}
 fun Double.kg() = clean(2) + " kg"
 
 data class ExerciseStats(

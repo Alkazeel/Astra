@@ -104,6 +104,7 @@ class AppViewModel(private val repo: Repository) : ViewModel() {
         val time = Progress.setTime(s, lastSetTime(sessionId), System.currentTimeMillis())
         repo.workouts.insertSet(WorkoutSet(sessionId = sessionId, exercise = exercise, weightKg = weightKg, reps = reps, timestamp = time))
     }
+    fun updateSet(s: WorkoutSet) = viewModelScope.launch { repo.workouts.updateSet(s) }
     fun deleteSet(s: WorkoutSet) = viewModelScope.launch { repo.workouts.deleteSet(s) }
     fun finishWorkout(s: WorkoutSession) = viewModelScope.launch {
         repo.workouts.updateSession(s.copy(endedAt = Progress.endTime(s.startedAt, lastSetTime(s.id), System.currentTimeMillis())))
