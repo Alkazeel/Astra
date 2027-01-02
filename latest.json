@@ -1,6 +1,6 @@
 {
- "version": "1.5.2",
- "notes": "Correções: o dia muda à meia-noite, um só alvo de calorias em toda a app, cargas de treino sem arredondar, lembretes que não se perdem, CSV certo no Excel e textos cortados. Mais estável ao procurar atualizações.",
- "apk": "Astra-1.5.2.apk",
- "size": 2545739
+ "version": "1.6.0",
+ "notes": "Treino refeito: ecrãs mais limpos, uma tabela de séries por exercício (anterior, kg, reps, feito), correção de séries já feitas e programas revistos para treinar cada músculo pelo menos 2 vezes por semana.",
+ "apk": "Astra-1.6.0.apk",
+ "size": 2562127
 }
